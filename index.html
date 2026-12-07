@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acuamaro Cotizador</title>
+<meta name="description" content="Cotizador de acuarios en vidrio templado de Acuamaro Peces y Acuarios.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b3c49">
+<link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Acuamaro">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: taller de acuarios serio y limpio, herramienta de trabajo diaria
+   IDEA: la hoja de corte del vidriero, con el acuario dibujado a escala
+   PICTURE: el acuario en perspectiva que cambia con las medidas, con agua
+   COLOUR and TYPE: verde-azul profundo, agua clara, coral para acciones; Outfit
+   LAYOUT: formulario en una columna a la izquierda, acuario y total fijos a la derecha */
+:root{color-scheme:light dark;--bg:light-dark(#eef5f5,#081a1f);--ink:light-dark(#0d2a30,#e2f0f1);--mut:light-dark(#53707a,#8eaeb6);--pan:light-dark(#fff,#0f262d);--line:light-dark(#d3e2e3,#20404a);--deep:light-dark(#0b3c49,#06252e);--aqua:#1fa5b3;--coral:#ef5f37;--ok:#1d8a5b;--in:light-dark(#f7fbfb,#0b2026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+h2{font-size:19px;margin:0 0 12px;font-weight:600}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font:inherit;cursor:pointer}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--deep);color:#fff;padding:14px max(4vw,14px) 0}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand b{font-size:26px;line-height:1.05;display:block}.brand small{color:#9fdbe2;font-size:15px}
+.inst{margin-left:auto;border:0;border-radius:99px;background:#ef5f37;color:#fff;font-weight:600;padding:6px 14px;min-height:36px}.inst:not([hidden])+.st{margin-left:0}
+.st{margin-left:auto;font-size:13px;color:#cfeff2;background:#ffffff1a;padding:4px 10px;border-radius:99px}
+.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.tabs button{border:0;background:none;color:#cfe9ec;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;min-height:44px;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+ <div class="brand">
+  <img id="hLogo" alt="Logo Acuamaro" hidden><svg id="hFish" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#1fa5b3"/><path d="M9 24c6-9 17-10 24-1l6-5v12l-6-5c-7 9-18 8-24-1z" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#0b3c49"/><path d="M30 10c2 2 2 4 0 6M35 8c3 3 3 6 0 9" stroke="#bdf0f4" stroke-width="1.6" fill="none"/></svg>
+  <div><b>Acuamaro</b><small>Peces y Acuarios · Cotizador de acuarios armados en vidrio templado</small></div>
+  <button class="inst" id="inst" hidden>Instalar app</button><span class="st" id="st">Cargando…</span>
+ </div>
+ <nav class="tabs" role="tablist">
+  <button role="tab" data-v="cot" aria-selected="true">Cotizar</button>
+  <button role="tab" data-v="log" aria-selected="false">Bitácora</button>
+  <button role="tab" data-v="cfg" aria-selected="false">Precios y datos</button>
+ </nav>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:20px;align-items:start}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mut)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);margin-top:12px;font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px;margin:0}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.side{position:sticky;top:12px}
+.tank{background:linear-gradient(var(--deep),light-dark(#0e5566,#0a3440));border-radius:14px;color:#fff;padding:14px 14px 18px}
+.tank svg{width:100%;height:auto;display:block}
+.big{font-size:clamp(32px,6vw,44px);font-weight:700;line-height:1.05}
+.mini{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;color:#cdeaee;margin-top:10px}
+.btns{display:grid;gap:8px;margin-top:14px}
+.b{border:0;border-radius:10px;min-height:46px;padding:10px 14px;font-weight:600}
+.b1{background:var(--coral);color:#fff}.b2{background:#ffffff;color:#0b3c49}.b3{background:transparent;color:inherit;border:1px solid currentColor}
+.bs{border:1px solid var(--line);background:var(--in);color:var(--ink);border-radius:9px;min-height:40px;padding:6px 12px;font-weight:500}
+.gp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:14px}.gp label{color:#cdeaee}.gp input,.gp select{background:#ffffff14;color:#fff;border-color:#ffffff40}.gp option{color:#0d2a30}
+.dirty{font-size:13px;color:#ffd2c4;min-height:18px;margin-top:6px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}}
+</style>
+<main class="wrap" id="v-cot">
+<div class="grid">
+<div>
+ <section class="card"><h2>Cliente</h2>
+  <div class="f">
+   <label>N.º de cotización<input data-k="numero"></label>
+   <label>Fecha<input type="date" data-k="fecha"></label>
+   <label style="grid-column:1/-1">Nombre del cliente<input data-k="cliente.nombre" autocomplete="name" placeholder="Nombre y apellido"></label>
+   <label>Teléfono<input data-k="cliente.tel" type="tel" inputmode="tel" placeholder="300 000 0000"></label>
+   <label>Correo<input data-k="cliente.correo" type="email" placeholder="cliente@correo.com"></label>
+  </div>
+ </section>
+ <section class="card"><h2>Medidas del acuario (cm)</h2>
+  <div class="f">
+   <label>Largo<input data-k="L" type="number" inputmode="decimal" min="1" step="0.1"></label>
+   <label>Alto<input data-k="A" type="number" inputmode="decimal" min="1" step="0.1"></label>
+   <label>Profundidad<input data-k="P" type="number" inputmode="decimal" min="1" step="0.1"></label>
+   <label>Espesor del vidrio<select data-k="e" id="selE"></select></label>
+   <label>Cantidad de acuarios<input data-k="n" type="number" inputmode="numeric" min="1" step="1"></label>
+  </div>
+  <p class="hint" id="sug"></p>
+  <label class="chk"><input type="checkbox" data-k="tapa"> Incluir tapa de vidrio</label>
+  <label class="chk"><input type="checkbox" data-k="desc"> Laterales entre frente y fondo (descontar 2 espesores)</label>
+ </section>
+</div>
+<aside class="side">
+ <div class="tank">
+  <svg id="tk" viewBox="0 0 420 270" role="img" aria-label="Dibujo del acuario a escala"></svg>
+  <div style="font-size:14px;color:#9fdbe2">Valor de la cotización</div>
+  <div class="big num" id="tot">$0</div>
+  <div class="mini" id="mini"></div>
+  <div class="gp">
+   <label>Complejidad del acuario<select data-k="comp" id="selC"></select></label>
+   <label>Ganancia (%)<input data-k="gan" type="number" inputmode="decimal" step="1" min="0"></label>
+  </div>
+  <div class="dirty" id="dirty"></div>
+  <div class="btns">
+   <button class="b b1" id="bPdf">Exportar PDF</button>
+   <button class="b b2" id="bSave">Guardar en bitácora</button>
+   <button class="b b3" id="bNew">Nueva cotización</button>
+  </div>
+  <label class="chk" style="color:#e4f6f8"><input type="checkbox" id="pdfDet"> PDF con desglose de costos (uso interno)</label>
+ </div>
+</aside>
+</div>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:6px}
+td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+td input,td select{min-height:40px;padding:6px 8px;margin:0}
+.pz td:nth-child(n+2):nth-child(-n+4) input{width:84px;margin-left:auto}.pz td:nth-child(5) select{min-width:96px}.pz td:first-child{min-width:150px}
+.r{text-align:right}
+.x{border:0;background:none;color:var(--mut);font-size:22px;width:40px;height:40px;border-radius:8px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sum td{padding:7px 6px}.sum tr.t td{font-weight:700;font-size:17px;border-top:2px solid var(--ink)}
+.warn{color:var(--coral);font-size:13px}
+@media(max-width:600px){.pz thead{display:none}.pz tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.pz td{border:0;padding:0}.pz td:first-child{grid-column:1/-1}.pz td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}}
+</style>
+<section class="card"><h2>Piezas de vidrio</h2>
+ <p class="hint" style="margin-top:-6px">Se generan con las medidas. Puedes cambiar cualquier valor, borrar piezas o agregar otras (divisiones, tapas, refuerzos de vidrio).</p>
+ <div class="scroll"><table class="pz"><thead><tr><th>Pieza</th><th class="r">Cant.</th><th class="r">Largo cm</th><th class="r">Alto cm</th><th>Espesor</th><th class="r">Área m²</th><th class="r">Valor</th><th></th></tr></thead><tbody id="pz"></tbody></table></div>
+ <div class="tbar"><button class="bs" id="addP">+ Agregar pieza</button><button class="bs" id="regen">Volver a generar desde las medidas</button></div>
+</section>
+
+<section class="card"><h2>Costos del acuario armado y pegado</h2>
+ <p class="hint" style="margin-top:-6px">La ganancia y la complejidad se ajustan junto al total.</p>
+ <div class="f">
+  <label>Corte brillante ($ por metro lineal)<input data-k="corte" type="number" inputmode="numeric" step="100"></label>
+  <label>IVA sobre vidrio (%)<input data-k="iva" type="number" inputmode="decimal" step="1"></label>
+  <label>Siliconas (cantidad)<input data-k="silN" type="number" inputmode="numeric" min="0" step="1"></label>
+  <label>Precio por silicona ($)<input data-k="silP" type="number" inputmode="numeric" step="500"></label>
+  <label>Transporte ($)<input data-k="tra" type="number" inputmode="numeric" step="1000"></label>
+  <label>Refuerzos ($)<input data-k="ref" type="number" inputmode="numeric" step="1000"></label>
+  <label>Otros ($)<input data-k="otr" type="number" inputmode="numeric" step="1000"></label>
+  <label>Armado y pegado ($)<input data-k="arm" type="number" inputmode="numeric" step="1000"></label>
+ </div>
+ <label class="chk"><input type="checkbox" data-k="ivaOn"> Cobrar IVA del vidrio</label>
+ <label class="chk"><input type="checkbox" data-k="red"> Redondear el total a los $1.000 de arriba</label>
+ <table class="sum" style="margin-top:14px"><tbody id="sum"></tbody></table>
+</section>
+
+<style>.mu h3{font-size:15px;margin:16px 0 8px;color:var(--mut);font-weight:600}.musub{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid var(--ink);margin-top:14px;padding-top:8px}</style>
+<section class="card mu"><h2>Mueble en madera</h2>
+ <label class="chk" style="margin-top:0"><input type="checkbox" data-k="mu.on"> El cliente quiere el acuario con mueble en madera</label>
+ <div id="muBody">
+  <h3>Lo que verá el cliente</h3>
+  <div class="f">
+   <label>Color o acabado de la melamina<input data-k="mu.color" placeholder="Ej.: wengué, roble, blanco"></label>
+   <label>Alto del mueble (cm)<input data-k="mu.alto" type="number" inputmode="decimal" step="1"></label>
+   <label style="grid-column:1/-1">Detalle del mueble<input data-k="mu.det" placeholder="Ej.: con puertas abatibles y espacio para filtro"></label>
+  </div>
+  <h3>Materiales (uso interno, no salen en el PDF del cliente)</h3>
+  <div class="f">
+   <label>Láminas de melamina (cantidad)<input data-k="mu.lamN" type="number" inputmode="decimal" step="0.5" min="0"></label>
+   <label>Precio por lámina ($)<input data-k="mu.lamP" type="number" inputmode="numeric" step="1000"></label>
+   <label>Madecanto (metros)<input data-k="mu.canM" type="number" inputmode="decimal" step="1" min="0"></label>
+   <label>Precio madecanto por metro ($)<input data-k="mu.canP" type="number" inputmode="numeric" step="100"></label>
+   <label>Bisagras (cantidad)<input data-k="mu.bisN" type="number" inputmode="numeric" step="1" min="0"></label>
+   <label>Precio por bisagra ($)<input data-k="mu.bisP" type="number" inputmode="numeric" step="500"></label>
+  </div>
+  <h3>Accesorios, corte y transporte (uso interno)</h3>
+  <div class="f">
+   <label>Tornillos ($)<input data-k="mu.tor" type="number" inputmode="numeric" step="500"></label>
+   <label>Otros accesorios: manijas, rieles, patas ($)<input data-k="mu.acc" type="number" inputmode="numeric" step="1000"></label>
+   <label>Corte de melamina ($)<input data-k="mu.cor" type="number" inputmode="numeric" step="1000"></label>
+   <label>Transporte de madera ($)<input data-k="mu.tra" type="number" inputmode="numeric" step="1000"></label>
+   <label>Mano de obra del mueble ($)<input data-k="mu.mo" type="number" inputmode="numeric" step="1000"></label>
+  </div>
+  <table class="sum" style="margin-top:12px"><tbody id="muSum"></tbody></table>
+  <p class="warn" id="muWarn"></p>
+ </div>
+</section>
+
+<section class="card"><h2>Notas de la cotización</h2>
+ <div class="f">
+  <label style="grid-column:1/-1">Observaciones para el cliente<textarea data-k="obs" rows="3" placeholder="Ej.: incluye instalación, tiempo de entrega 5 días hábiles"></textarea></label>
+  <label>Validez (días)<input data-k="val" type="number" inputmode="numeric" min="1"></label>
+  <label>Estado<select data-k="estado"><option>Pendiente</option><option>Aprobada</option><option>Rechazada</option></select></label>
+ </div>
+</section>
+</main>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.fg{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fg b{display:block;font-size:clamp(22px,4vw,30px);line-height:1.1}.fg span{font-size:14px;color:var(--mut)}
+.lt td{padding:10px 6px}.lt a{color:var(--aqua);font-weight:600;cursor:pointer}
+.pill{font-size:13px;padding:3px 8px;border-radius:99px;min-height:0;width:auto;display:inline-block;margin:0}
+.empty{padding:30px 10px;text-align:center;color:var(--mut)}
+@media(max-width:600px){.lt thead{display:none}.lt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}.lt td{border:0;padding:0}.lt td:nth-child(1){grid-column:1}.lt td:nth-child(2){grid-column:2;text-align:right;color:var(--mut);font-size:14px}.lt td:nth-child(3),.lt td:nth-child(4),.lt td:nth-child(5){grid-column:1/-1}.lt td:nth-child(5){color:var(--mut);font-size:14px;white-space:normal}.lt td:nth-child(6){grid-column:1;text-align:left;font-weight:700;font-size:17px}.lt td:nth-child(7){grid-column:2;grid-row:auto}.lt td:nth-child(8){grid-column:2;justify-self:end}.lt td.empty{grid-column:1/-1}}
+</style>
+<main class="wrap" id="v-log" hidden>
+ <div class="figs" id="figs"></div>
+ <section class="card">
+  <div class="f" style="margin-bottom:10px">
+   <label>Buscar (cliente, teléfono, correo o número)<input id="q" type="search"></label>
+   <label>Estado<select id="fe"><option value="">Todos</option><option>Pendiente</option><option>Aprobada</option><option>Rechazada</option></select></label>
+  </div>
+  <table class="lt stack"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Contacto</th><th>Medidas</th><th class="r">Total</th><th>Estado</th><th></th></tr></thead><tbody id="lt"></tbody></table>
+  <div class="tbar"><button class="bs" id="csv">Descargar bitácora (CSV)</button><button class="bs" id="bk">Copia de seguridad</button><label class="bs" style="display:inline-flex;align-items:center;cursor:pointer;color:var(--ink)">Restaurar copia<input type="file" id="rs" accept="application/json,.json" hidden></label></div>
+  <p class="hint">Las cotizaciones se guardan en este dispositivo. Haz una copia de seguridad de vez en cuando y restáurala para pasar tus datos al celular o a otro computador.</p>
+ </section>
+</main>
+
+<main class="wrap" id="v-cfg" hidden>
+ <section class="card"><h2>Precios del vidrio templado por m²</h2>
+  <p class="hint" style="margin-top:-6px">Precios tomados de tu Excel. Ajústalos cuando cambie tu proveedor; aplican a las cotizaciones nuevas.</p>
+  <table><thead><tr><th>Espesor (mm)</th><th>Precio por m²</th><th></th></tr></thead><tbody id="pr"></tbody></table>
+  <div class="tbar"><button class="bs" id="addE">+ Agregar espesor</button></div>
+ </section>
+ <section class="card"><h2>Valores por defecto de cada cotización</h2>
+  <div class="f" id="defs"></div>
+ </section>
+ <section class="card"><h2>Precios del mueble en madera</h2>
+  <div class="f" id="muDefs"></div>
+ </section>
+ <section class="card"><h2>Datos del negocio para el PDF</h2>
+  <div class="f" id="biz"></div>
+  <div class="logo-row"><label>Logo del negocio (PNG o JPG)<input type="file" id="logoIn" accept="image/png,image/jpeg"></label><div class="lp"><img id="logoPrev" alt="Logo cargado" hidden><button class="bs" id="logoDel" hidden>Quitar logo</button></div></div>
+  <p class="hint">El logo y estos datos salen en el encabezado y el pie del PDF que recibe el cliente.</p>
+  <style>.logo-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px}.lp{display:flex;gap:10px;align-items:center}#logoPrev{max-height:56px;max-width:160px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}#hLogo{height:46px;max-width:120px;background:#fff;border-radius:10px;padding:3px;object-fit:contain}</style>
+ </section>
+ <button class="b b1" id="saveCfg" style="width:100%">Guardar precios y datos</button>
+ <p class="hint" id="cfgMsg"></p>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg>div{background:var(--pan);border-radius:14px;padding:20px;max-width:380px;width:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:10;max-width:92vw}
+</style>
+<div class="dlg" id="dlg" hidden><div><p id="dlgT" style="margin-top:0"></p><div class="tbar"><button class="b b1" id="dlgY">Eliminar</button><button class="bs" id="dlgN">Cancelar</button></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COP=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+const $f=v=>COP.format(Math.round(v||0)), nf=(v,d=2)=>(+v||0).toLocaleString('es-CO',{maximumFractionDigits:d});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const DEF={precios:[{e:6,p:70000},{e:8,p:110000},{e:10,p:130000},{e:19,p:440000}],corte:5000,iva:19,ivaOn:true,gan:40,comp:{Sencillo:40,Medio:50,Complejo:60},mu:{lamP:0,canP:0,bisP:0,tor:0,tra:0,mo:0},arm:0,silN:1,silP:18000,tra:30000,ref:20000,val:15,red:true,biz:{nit:'',tel:'',correo:'',dir:'Cali, Valle del Cauca',redes:'',resp:'Juan Girón',cond:'',logo:''}};
+let cfg=clone(DEF), cots=[], q, mode=null, db=null, colRef=null, cfgRef=null;
+
+function sug(A){return A<=35?6:A<=50?8:A<=75?10:19}
+function nextNum(){let m=0;for(const c of cots){const n=parseInt(String(c.numero||'').replace(/\D/g,''))||0;if(n>m)m=n}return 'COT-'+String(m+1).padStart(4,'0')}
+function muNew(){const M=Object.assign({},DEF.mu,cfg.mu||{});return{on:false,color:'',alto:80,det:'',lamN:0,lamP:M.lamP,canM:0,canP:M.canP,bisN:0,bisP:M.bisP,tor:M.tor,acc:0,cor:0,tra:M.tra,mo:M.mo}}
+function muCalc(m){if(!m||!m.on)return{t:0,L:[]};const n=k=>+m[k]||0,L=[['Melamina ('+nf(n('lamN'),1)+' láminas × '+$f(n('lamP'))+')',n('lamN')*n('lamP')],['Madecanto ('+nf(n('canM'),1)+' m × '+$f(n('canP'))+')',n('canM')*n('canP')],['Bisagras ('+nf(n('bisN'),0)+' × '+$f(n('bisP'))+')',n('bisN')*n('bisP')],['Tornillos',n('tor')],['Otros accesorios',n('acc')],['Corte de melamina',n('cor')],['Transporte de madera',n('tra')],['Mano de obra del mueble',n('mo')]];return{t:L.reduce((a,x)=>a+x[1],0),L}}
+function normQ(o){if(!o.mu)o.mu=muNew();if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
+function normCfg(c){c.biz=Object.assign({},DEF.biz,c.biz||{});if(c.silP==null&&c.sil!=null){c.silP=+c.sil;c.silN=1}return c}
+function blank(){return {mu:muNew(),id:null,numero:nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
+function gen(){const n=+q.n||1,e=+q.e,L=+q.L,A=+q.A,P=+q.P,lp=q.desc?Math.round((P-2*e/10)*10)/10:P;
+ q.piezas=[{d:'Frente y fondo',c:2*n,l:L,a:A,e},{d:'Laterales',c:2*n,l:lp,a:A,e},{d:'Base',c:n,l:L,a:P,e}];
+ if(q.tapa)q.piezas.push({d:'Tapa',c:n,l:L,a:P,e});q.man=false}
+const pM2=e=>(q.precios.find(x=>+x.e===+e)||{}).p;
+function calc(){let vid=0,area=0,ml=0,miss=false;
+ const rows=q.piezas.map(r=>{const m2=(+r.c||0)*(+r.l||0)*(+r.a||0)/10000,p=pM2(r.e);if(p==null)miss=true;const v=m2*(p||0);vid+=v;area+=m2;ml+=(+r.c||0)*2*((+r.l||0)+(+r.a||0))/100;return{m2,v}});
+ const corte=ml*(+q.corte||0),subV=vid+corte,iva=q.ivaOn?subV*(+q.iva||0)/100:0,totV=subV+iva,ext=(+q.silN||0)*(+q.silP||0)+(+q.tra||0)+(+q.ref||0)+(+q.otr||0)+(+q.arm||0),mu=muCalc(q.mu),costo=totV+ext+mu.t;
+ let total=costo*(1+(+q.gan||0)/100);if(q.red)total=Math.ceil(total/1000)*1000;
+ return{rows,vid,area,ml,corte,subV,iva,totV,ext,mu,costo,gan:total-costo,total,miss}}
+
+/* ---------- render ---------- */
+function get(k){return k.split('.').reduce((o,p)=>o?.[p],q)}
+function set(k,v){const ps=k.split('.');let o=q;while(ps.length>1)o=o[ps.shift()];o[ps[0]]=v}
+function fillE(sel,val){sel.innerHTML=q.precios.map(x=>`<option value="${+x.e}"${+x.e===+val?' selected':''}>${+x.e} mm</option>`).join('')+(q.precios.some(x=>+x.e===+val)?'':`<option value="${+val}" selected>${+val} mm (sin precio)</option>`)}
+function fillC(){const C=cfg.comp||DEF.comp;$('#selC').innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (${nf(C[k],1)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';$('#selC').value=C[q.comp]!=null?q.comp:'Personalizado'}
+function bind(){fillC();for(const el of $$('#v-cot [data-k]')){const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.id!=='selE'&&el.id!=='selC')el.value=v??''}fillE($('#selE'),q.e)}
+function drawPz(){$('#pz').innerHTML=q.piezas.map((r,i)=>`<tr data-r="${i}"><td data-l="Pieza"><input data-f="d" value="${esc(r.d)}"></td><td data-l="Cant." class="r"><input data-f="c" type="number" inputmode="numeric" value="${esc(r.c)}" style="text-align:right"></td><td data-l="Largo cm" class="r"><input data-f="l" type="number" inputmode="decimal" step="0.1" value="${esc(r.l)}" style="text-align:right"></td><td data-l="Alto cm" class="r"><input data-f="a" type="number" inputmode="decimal" step="0.1" value="${esc(r.a)}" style="text-align:right"></td><td data-l="Espesor"><select data-f="e"></select></td><td data-l="Área m²" class="r num" data-o="m2"></td><td data-l="Valor" class="r num" data-o="v"></td><td><button class="x" data-del="${i}" aria-label="Quitar pieza">×</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sin piezas. Agrega una o vuelve a generar desde las medidas.</td></tr>';
+ $$('#pz select').forEach((s,i)=>fillE(s,q.piezas[i].e))}
+function tank(){const L=Math.max(+q.L||1,1),A=Math.max(+q.A||1,1),P=Math.max(+q.P||1,1),s=Math.min(300/(L+P*.6),180/(A+P*.35)),w=L*s,h=A*s,dx=P*s*.6,dy=P*s*.35,x0=(420-w-dx)/2,ty=(250-h-dy)/2+8,lv=h*.16,fy=ty+dy;
+ const pt=a=>a.map(p=>p.join(',')).join(' ');
+ $('#tk').innerHTML=`<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3df" stop-opacity=".75"/><stop offset="1" stop-color="#1b7f93" stop-opacity=".9"/></linearGradient></defs>
+ <rect x="${x0+dx}" y="${ty}" width="${w}" height="${h}" fill="#ffffff10" stroke="#bdeef3" stroke-opacity=".45"/>
+ <polygon points="${pt([[x0,fy+h],[x0+dx,ty+h],[x0+dx+w,ty+h],[x0+w,fy+h]])}" fill="#0a3a45"/>
+ <polygon points="${pt([[x0+w,fy+lv],[x0+dx+w,ty+lv],[x0+dx+w,ty+h],[x0+w,fy+h]])}" fill="#1e8fa1" opacity=".85"/>
+ <polygon points="${pt([[x0,fy+lv],[x0+w,fy+lv],[x0+dx+w,ty+lv],[x0+dx,ty+lv]])}" fill="#8be6ee" opacity=".8"/>
+ <rect x="${x0}" y="${fy+lv}" width="${w}" height="${h-lv}" fill="url(#wg)"/>
+ <path d="M${x0+w*.12} ${fy+h-4}q6-${h*.25} 0-${h*.45}M${x0+w*.2} ${fy+h-4}q-5-${h*.2} 2-${h*.35}" stroke="#2f9e6a" stroke-width="3" fill="none"/>
+ <path d="M${x0+w*.55} ${fy+h*.55}c8-8 22-8 28 0l7-5v10l-7-5c-6 8-20 8-28 0z" fill="#ef5f37"/>
+ <rect x="${x0}" y="${fy}" width="${w}" height="${h}" fill="none" stroke="#e8fbfd" stroke-width="2"/>
+ <path d="M${x0} ${fy}L${x0+dx} ${ty}M${x0+w} ${fy}L${x0+dx+w} ${ty}M${x0+w} ${fy+h}L${x0+dx+w} ${ty+h}" stroke="#e8fbfd" stroke-width="1.5"/>
+ <text x="${x0+w/2}" y="${fy+h+18}" fill="#fff" font-size="13" text-anchor="middle">${nf(L,1)} cm largo</text>
+ <text x="${x0-8}" y="${fy+h/2}" fill="#fff" font-size="13" text-anchor="end">${nf(A,1)}</text><text x="${x0-8}" y="${fy+h/2+15}" fill="#9fdbe2" font-size="11" text-anchor="end">alto</text>
+ <text x="${x0+w+dx/2+10}" y="${fy+h-dy/2+16}" fill="#fff" font-size="13">${nf(P,1)} prof.</text>`}
+function upd(){const c=calc();
+ $$('#pz tr[data-r]').forEach((tr,i)=>{tr.querySelector('[data-o=m2]').textContent=nf(c.rows[i].m2,3);tr.querySelector('[data-o=v]').textContent=pM2(q.piezas[i].e)==null?'sin precio':$f(c.rows[i].v)});
+ $('#tot').textContent=$f(c.total);
+ $('#mini').innerHTML=`<span>Vidrio</span><span class="num">${nf(c.area,2)} m²</span><span>Corte brillante</span><span class="num">${nf(c.ml,2)} m lineales</span><span>Costo</span><span class="num">${$f(c.costo)}</span><span>Ganancia</span><span class="num">${$f(c.gan)}</span>`;
+ const L=[['Vidrio templado ('+nf(c.area,3)+' m²)',c.vid],['Corte brillante ('+nf(c.ml,2)+' m × '+$f(q.corte)+')',c.corte],['Subtotal vidrios',c.subV],[q.ivaOn?'IVA '+nf(q.iva,1)+'%':'IVA (no se cobra)',c.iva],['Total vidrios',c.totV],['Siliconas ('+nf(q.silN,0)+' × '+$f(q.silP)+')',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0],...(q.mu?.on?[['Mueble en madera (costo)',c.mu.t]]:[]),['Subtotal costos',c.costo],['Ganancia '+nf(q.gan,1)+'% · '+(q.comp||'Personalizado')+(q.red?' (con redondeo)':''),c.gan]];
+ $('#sum').innerHTML=L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr class="t"><td>TOTAL</td><td class="r num">${$f(c.total)}</td></tr>`+(c.miss?'<tr><td colspan="2" class="warn">Hay piezas con un espesor sin precio. Agrégalo en «Precios y datos».</td></tr>':'');
+ $('#sug').textContent='Espesor sugerido para '+nf(q.A,1)+' cm de alto: '+sug(+q.A)+' mm (guía orientativa; confirma con tu vidriero según el largo y el uso).';
+ const on=!!q.mu?.on;$('#muBody').hidden=!on;
+ if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr class="t"><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr>`;$('#muWarn').textContent=(+q.mu.lamP>0?'':'Falta el precio por lámina de melamina. ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')}
+ tank();dirty()}
+function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
+function full(){bind();drawPz();upd()}
+
+/* ---------- eventos del cotizador ---------- */
+const regenKeys=['L','A','P','e','n','tapa','desc'];
+$('#v-cot').addEventListener('input',ev=>{const el=ev.target;
+ if(el.dataset.k){const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.type==='number'||k==='e'?(el.value===''?'':+el.value):el.value;set(k,v);q._d=true;const C=cfg.comp||DEF.comp;
+  if(k==='comp'&&C[v]!=null){q.gan=C[v];$('[data-k=gan]').value=q.gan}
+  if(k==='gan'){const m=Object.keys(C).find(x=>+C[x]===+v);q.comp=m||'Personalizado';$('#selC').value=q.comp}
+  if(regenKeys.includes(k)){if(!q.man){gen();drawPz()}else if(k==='e'){q.piezas.forEach(r=>r.e=v);drawPz()}}
+  upd();return}
+ const tr=el.closest('tr[data-r]');if(tr&&el.dataset.f){const r=q.piezas[+tr.dataset.r],f=el.dataset.f;r[f]=f==='d'?el.value:(el.value===''?'':+el.value);q.man=true;q._d=true;upd()}});
+$('#v-cot').addEventListener('change',ev=>{if(ev.target.tagName==='SELECT'||ev.target.type==='checkbox')ev.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
+$('#pz').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(b){q.piezas.splice(+b.dataset.del,1);q.man=true;q._d=true;drawPz();upd()}});
+$('#addP').onclick=()=>{q.piezas.push({d:'Pieza adicional',c:1,l:30,a:30,e:q.e});q.man=true;q._d=true;drawPz();upd()};
+$('#regen').onclick=()=>{gen();q._d=true;drawPz();upd();toast('Piezas generadas desde las medidas')};
+$('#bNew').onclick=()=>{q=blank();gen();full();scrollTo(0,0)};
+$('#bSave').onclick=()=>save(true);
+$('#bPdf').onclick=pdf;
+
+/* ---------- almacenamiento ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+function rec(){const c=calc(),o=clone(q);delete o._d;o.sil=(+o.silN||0)*(+o.silP||0);o.total=c.total;o.area=c.area;o.costo=c.costo;o.actualizado=new Date().toISOString();return o}
+async function save(msg){if(!mode){toast('Espera un momento, conectando con el almacenamiento…');return false}
+ if(!q.cliente.nombre.trim()){toast('Escribe el nombre del cliente antes de guardar');$('[data-k="cliente.nombre"]').focus();return false}
+ if(!q.id){q.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);q.creado=new Date().toISOString()}
+ const o=rec();
+ try{if(mode==='db')await colRef.doc(q.id).set(o);else{const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(o):cots[i]=o;if(!LS.set('acuamaro.cots',cots))throw{code:'quota_exceeded'};drawLog()}
+  q._d=false;dirty();if(msg)toast('Cotización '+q.numero+' guardada');return true}
+ catch(e){toast(e&&e.code==='quota_exceeded'?'La bitácora está llena: elimina cotizaciones antiguas.':'No se pudo guardar. Intenta de nuevo.');return false}}
+
+/* ---------- PDF ---------- */
+const clean=s=>String(s).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
+const DL={save:async({filename,data})=>{const pdf=/\.pdf$/i.test(filename),blob=data instanceof Blob?data:new Blob([data],{type:pdf?'application/pdf':filename.endsWith('.csv')?'text/csv;charset=utf-8':'application/json'});
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&navigator.canShare){try{const f=new File([blob],filename,{type:blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return{status:'saved'}}}catch(e){if(e&&e.name==='AbortError')throw{code:'declined'}}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+const okLogo=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s);
+function showLogo(){const l=cfg.biz?.logo,ok=okLogo(l);$('#hLogo').hidden=!ok;$('#hFish').style.display=ok?'none':'';if(ok)$('#hLogo').src=l;const pv=$('#logoPrev');if(pv){pv.hidden=!ok;$('#logoDel').hidden=!ok;if(ok)pv.src=l}}
+$('#logoIn').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;if(!/^image\/(png|jpeg)$/.test(f.type)){toast('Usa un logo en PNG o JPG');return}
+ const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let s=Math.min(1,600/Math.max(im.width,im.height)),out='';
+  for(let i=0;i<4;i++){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));const x=cv.getContext('2d');
+   if(f.type==='image/jpeg'||i>1){x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height)}x.drawImage(im,0,0,cv.width,cv.height);
+   out=i>1?cv.toDataURL('image/jpeg',.85):cv.toDataURL('image/png');if(out.length<170000)break;s*=.7}
+  cfg.biz.logo=out;showLogo();saveCfg(true)};im.onerror=()=>toast('No se pudo leer la imagen');im.src=r.result};r.readAsDataURL(f)};
+$('#logoDel').onclick=()=>{cfg.biz.logo='';showLogo();saveCfg(true)};
+
+async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Revisa tu conexión.');return}
+ if(!(await save(false)))return;
+ const c=calc(),det=$('#pdfDet').checked,{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'letter'}),W=215.9,H=279.4,M=16,b=Object.assign({},DEF.biz,cfg.biz||{});
+ const T=[11,60,73],AQ=[31,165,179],INK=[25,42,48],MU=[110,128,134],TI=[239,247,248],LN=[214,228,230];
+ const tc=a=>Array.isArray(a)?d.setTextColor(...a):d.setTextColor(a),fs=(s,w)=>{d.setFont('helvetica',w||'normal');d.setFontSize(s)};
+ const fd=s=>{const[a,m,x]=String(s).split('-');return x+'/'+m+'/'+a};
+ const until=(()=>{const[a,m,x]=String(q.fecha).split('-').map(Number);const t=new Date(a,m-1,x+(+q.val||15));return String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0')+'/'+t.getFullYear()})();
+ let y=0;
+ // encabezado
+ let lx=M;
+ if(okLogo(b.logo)){try{const pr=d.getImageProperties(b.logo),r=pr.width/pr.height;let ih=20,iw=ih*r;if(iw>46){iw=46;ih=iw/r}d.addImage(b.logo,pr.fileType,M,11+(20-ih)/2,iw,ih);lx=M+iw+5}catch(e){lx=M}}
+ else{d.setFillColor(...AQ);d.circle(M+10,21,10,'F');d.setFillColor(255,255,255);d.ellipse(M+8.6,21,5.6,3.4,'F');d.triangle(M+13,21,M+17.5,17.6,M+17.5,24.4,'F');d.setFillColor(...T);d.circle(M+5.6,20.3,.8,'F');lx=M+25}
+ tc(T);fs(21,'bold');d.text('ACUAMARO',lx,20);tc(AQ);fs(10.5);d.text('Peces y Acuarios',lx,26);
+ tc(INK);fs(17,'bold');d.text('Cotización',W-M,18.5,{align:'right'});fs(10);tc(MU);d.text('N.º '+q.numero,W-M,24.5,{align:'right'});
+ const info=[b.nit&&'NIT '+b.nit,b.tel&&'Tel. '+b.tel,b.correo,b.dir,b.redes].filter(Boolean).join('   |   ');
+ fs(8.5);tc(MU);if(info)d.text(d.splitTextToSize(info,W-2*M)[0],M,36);
+ d.setDrawColor(...AQ);d.setLineWidth(.7);d.line(M,39.5,W-M,39.5);
+ // fila de datos
+ y=48;const col=[['Fecha de emisión',fd(q.fecha)],['Válida hasta',until],['Atendido por',b.resp||'Acuamaro']];
+ col.forEach(([l,v],i)=>{const x=M+i*((W-2*M)/3);fs(8);tc(MU);d.text(l,x,y);fs(10.5,'bold');tc(INK);d.text(String(v),x,y+5.5)});
+ // cajas cliente / acuario
+ y=60;const bw=(W-2*M-6)/2,bh=31;
+ const box=(x,t,lines)=>{d.setFillColor(...TI);d.roundedRect(x,y,bw,bh,2.5,2.5,'F');d.setFillColor(...AQ);d.rect(x,y+3,1.2,bh-6,'F');fs(9,'bold');tc(T);d.text(t,x+6,y+7);
+  lines.forEach((l,i)=>{fs(i===0?11:9.5,i===0?'bold':'normal');tc(i===0?INK:[60,78,84]);d.text(d.splitTextToSize(String(l),bw-10)[0],x+6,y+13.5+i*5.2)})};
+ box(M,'CLIENTE',[q.cliente.nombre,q.cliente.tel?'Tel. '+q.cliente.tel:'',q.cliente.correo||''].filter((v,i)=>i===0||v));
+ box(M+bw+6,'ACUARIO ARMADO Y PEGADO',[nf(q.L,1)+' × '+nf(q.A,1)+' × '+nf(q.P,1)+' cm','Largo × alto × profundidad','Vidrio templado de '+q.e+' mm · '+q.n+(+q.n===1?' unidad':' unidades')+(q.mu?.on?' · con mueble':'')]);
+ // tabla de piezas
+ y=99;fs(10.5,'bold');tc(T);d.text('Piezas de vidrio',M,y);
+ const head=['Pieza','Cant.','Largo (cm)','Alto (cm)','Espesor','Área (m2)'];if(det)head.push('Valor');
+ d.autoTable({startY:y+3,head:[head],body:q.piezas.map((r,i)=>{const a=[r.d,r.c,nf(r.l,1),nf(r.a,1),r.e+' mm',nf(c.rows[i].m2,3)];if(det)a.push($f(c.rows[i].v));return a}),
+  theme:'plain',headStyles:{fillColor:T,textColor:255,fontStyle:'bold',fontSize:9},bodyStyles:{textColor:INK},alternateRowStyles:{fillColor:TI},styles:{fontSize:9.5,cellPadding:{top:2.4,bottom:2.4,left:3,right:3}},
+  columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},5:{halign:'right'},6:{halign:'right'}},margin:{left:M,right:M,bottom:24}});
+ y=d.lastAutoTable.finalY+9;
+ const pg=need=>{if(y+need>H-26){d.addPage();y=22}};
+ // mueble
+ if(q.mu?.on){const m=q.mu,dt=String(m.det||'').trim(),t='Mueble en madera (melamina)'+(m.color?', color '+m.color:'')+(+m.alto?', de '+nf(m.alto,0)+' cm de alto':'')+', hecho a la medida del acuario ('+nf(q.L,1)+' × '+nf(q.P,1)+' cm).'+(dt?' '+dt.charAt(0).toUpperCase()+dt.slice(1)+(/[.!]$/.test(dt)?'':'.'):'');
+  const s=(fs(9.5),d.splitTextToSize(t,W-2*M-10));pg(14+s.length*4.6);d.setFillColor(...TI);d.roundedRect(M,y-5,W-2*M,9+s.length*4.6+3,2.5,2.5,'F');fs(10,'bold');tc(T);d.text('Mueble en madera',M+5,y+1);fs(9.5);tc(INK);d.text(s,M+5,y+6.5);y+=12+s.length*4.6}
+ // incluye + total
+ const inc=['Vidrio templado de '+q.e+' mm con corte brillante','Armado y pegado con silicona para acuario'];
+ if(+q.ref)inc.push('Refuerzos');if(q.piezas.some(r=>/tapa/i.test(r.d)))inc.push('Tapa de vidrio');if(q.mu?.on)inc.push('Mueble en madera a la medida');if(+q.tra)inc.push('Transporte');
+ if(det){const rows=[['Vidrio templado ('+nf(c.area,3)+' m2)',c.vid],['Corte brillante ('+nf(c.ml,2)+' m)',c.corte],['IVA vidrio',c.iva],['Siliconas ('+nf(q.silN,0)+' u.)',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0],...(q.mu?.on?[['Mueble en madera',null],...c.mu.L,['Costo del mueble',c.mu.t]]:[]),['Subtotal costos',c.costo],['Ganancia '+nf(q.gan,1)+'%',c.gan]];
+  pg(10);fs(10.5,'bold');tc(T);d.text('Desglose interno de costos',M,y);y+=6;
+  for(const[a,v]of rows){pg(6);fs(9.5,v==null?'bold':'normal');tc(INK);d.text(a,M+4,y);if(v!=null)d.text($f(v),W-M,y,{align:'right'});d.setDrawColor(...LN);d.setLineWidth(.2);d.line(M,y+1.8,W-M,y+1.8);y+=5.6}y+=4}
+ pg(8+inc.length*5.5);const y0=y;fs(10.5,'bold');tc(T);d.text('El valor incluye',M,y);fs(9.5);tc(INK);
+ inc.forEach((t,i)=>{d.setFillColor(...AQ);d.circle(M+1.3,y+5.2+i*5.4,.9,'F');d.text(t,M+4.5,y+6.2+i*5.4)});
+ d.setFillColor(...T);d.roundedRect(W-M-78,y0-4,78,22,2.5,2.5,'F');tc([180,228,234]);fs(9);d.text('VALOR TOTAL',W-M-72,y0+2.5);tc(255);fs(18,'bold');d.text($f(c.total),W-M-6,y0+12.5,{align:'right'});
+ y=Math.max(y+8+inc.length*5.4,y0+24)+4;
+ // observaciones y condiciones
+ const para=(t,txt)=>{const s=(fs(9.5),d.splitTextToSize(String(txt),W-2*M));pg(8+s.length*4.6);fs(10,'bold');tc(T);d.text(t,M,y);fs(9.5);tc(INK);d.text(s,M,y+5.5);y+=9+s.length*4.6};
+ if(q.obs)para('Observaciones',q.obs);
+ para('Condiciones',(b.cond?b.cond.trim().replace(/\.?$/,'. '):'')+'Cotización válida por '+(q.val||15)+' días, hasta el '+until+'.');
+ // firma
+ pg(26);y+=12;d.setDrawColor(...MU);d.setLineWidth(.3);d.line(M,y,M+70,y);fs(10,'bold');tc(INK);d.text(b.resp||'Acuamaro',M,y+5);fs(9);tc(MU);d.text('Acuamaro Peces y Acuarios',M,y+10);
+ // pie en cada página
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...AQ);d.setLineWidth(.5);d.line(M,H-16,W-M,H-16);fs(8);tc(MU);
+  d.text(['Acuamaro Peces y Acuarios',b.tel&&'Tel. '+b.tel,b.correo,b.redes].filter(Boolean).join('  ·  '),M,H-11);d.text('Página '+i+' de '+n,W-M,H-11,{align:'right'})}
+ const name=clean(q.numero+' '+q.cliente.nombre+' '+q.fecha)+'.pdf';
+ const dl=DL;
+ if(!dl){toast('La descarga no está disponible en esta vista. Abre la app en claude.ai.');return}
+ try{await dl.save({filename:name,data:d.output('blob')});toast('PDF listo: '+name)}catch(e){if(e&&e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Esta app no puede guardar archivos aquí: ábrela en el navegador.':'No se pudo descargar el PDF.')}}
+
+/* ---------- bitácora ---------- */
+function drawLog(){const s=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
+ const L=[...cots].sort((a,b)=>(b.creado||'').localeCompare(a.creado||'')).filter(c=>(!fe||c.estado===fe)&&(!s||[c.numero,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo].join(' ').toLowerCase().includes(s)));
+ const sum=f=>cots.filter(f).reduce((a,c)=>a+(+c.total||0),0),ap=cots.filter(c=>c.estado==='Aprobada');
+ $('#figs').innerHTML=`<div class="fg"><b class="num">${cots.length}</b><span>cotizaciones guardadas</span></div><div class="fg"><b class="num">${$f(sum(()=>true))}</b><span>valor total cotizado</span></div><div class="fg"><b class="num">${ap.length}</b><span>aprobadas · ${$f(sum(c=>c.estado==='Aprobada'))}</span></div><div class="fg"><b class="num">${cots.length?Math.round(ap.length/cots.length*100):0}%</b><span>tasa de aprobación</span></div>`;
+ $('#lt').innerHTML=L.map(c=>`<tr><td><a data-open="${esc(c.id)}">${esc(c.numero)}</a></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td><button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
+$('#q').oninput=drawLog;$('#fe').onchange=drawLog;
+$('#lt').addEventListener('click',ev=>{const o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rm]');
+ if(o){const c=cots.find(x=>x.id===o.dataset.open);if(c){q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0)}}
+ if(r){const c=cots.find(x=>x.id===r.dataset.rm);$('#dlgT').textContent='¿Eliminar la cotización '+(c?.numero||'')+' de '+(c?.cliente?.nombre||'')+'? No se puede deshacer.';$('#dlg').hidden=false;$('#dlgY').onclick=async()=>{$('#dlg').hidden=true;try{if(mode==='db')await colRef.doc(c.id).delete();else{cots=cots.filter(x=>x.id!==c.id);LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.id=null;dirty()}toast('Cotización eliminada')}catch(e){toast('No se pudo eliminar')}}}});
+$('#dlgN').onclick=()=>$('#dlg').hidden=true;
+$('#lt').addEventListener('change',async ev=>{const s=ev.target.closest('[data-est]');if(!s)return;const c=cots.find(x=>x.id===s.dataset.est);if(!c)return;
+ try{if(mode==='db')await colRef.doc(c.id).update({estado:s.value});else{c.estado=s.value;LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.estado=s.value;bind()}toast('Estado actualizado')}catch(e){toast('No se pudo actualizar')}});
+$('#csv').onclick=async()=>{const h=['Numero','Fecha','Cliente','Telefono','Correo','Largo cm','Alto cm','Prof cm','Espesor mm','Cantidad','Mueble','Area m2','Costo','Total','Estado'];
+ const cell=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const t='﻿'+[h,...cots.map(c=>[c.numero,c.fecha,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo,c.L,c.A,c.P,c.e,c.n,c.mu?.on?'Si':'No',(+c.area||0).toFixed(3),Math.round(c.costo||0),Math.round(c.total||0),c.estado])].map(r=>r.map(cell).join(';')).join('\n');
+ const dl=DL;if(!dl){toast('La descarga no está disponible en esta vista.');return}
+ try{await dl.save({filename:'Bitacora Acuamaro '+today()+'.csv',data:t})}catch(e){if(e&&e.code!=='declined')toast('No se pudo descargar')}};
+
+$('#bk').onclick=async()=>{const o={app:'acuamaro-cotizador',version:1,fecha:new Date().toISOString(),cfg,cots};
+ try{await DL.save({filename:'Copia Acuamaro '+today()+'.json',data:JSON.stringify(o)});toast('Copia de seguridad lista')}catch(e){if(e&&e.code!=='declined')toast('No se pudo crear la copia')}};
+$('#rs').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='acuamaro-cotizador'||!Array.isArray(o.cots))throw 0;
+ let n=0;for(const c of o.cots){if(!c||typeof c.id!=='string')continue;const i=cots.findIndex(x=>x.id===c.id);if(i<0){cots.push(c);n++}else if((c.actualizado||'')>(cots[i].actualizado||'')){cots[i]=c;n++}}
+ if(o.cfg&&typeof o.cfg==='object'){cfg=Object.assign(clone(DEF),normCfg({...o.cfg}));LS.set('acuamaro.cfg',cfg);prevCfg=clone(cfg);showLogo()}
+ if(!LS.set('acuamaro.cots',cots))throw 1;drawLog();toast('Copia restaurada: '+n+' cotizaciones nuevas o actualizadas')}catch(e){toast(e===1?'No hay espacio para guardar la copia':'Ese archivo no es una copia de Acuamaro')}};r.readAsText(f)};
+
+/* ---------- configuración ---------- */
+const DF=[['corte','Corte brillante ($/m lineal)'],['iva','IVA vidrio (%)'],['silN','Siliconas por acuario (cantidad)'],['silP','Precio por silicona ($)'],['tra','Transporte ($)'],['ref','Refuerzos ($)'],['arm','Armado y pegado ($)'],['val','Validez (días)']];
+const MF=[['lamP','Precio por lámina de melamina ($)'],['canP','Precio madecanto por metro ($)'],['bisP','Precio por bisagra ($)'],['tor','Tornillos por mueble ($)'],['tra','Transporte de madera ($)'],['mo','Mano de obra del mueble ($)']];
+const BZ=[['nit','NIT'],['tel','Teléfono / WhatsApp'],['correo','Correo'],['dir','Dirección / ciudad'],['redes','Instagram o página web'],['resp','Nombre de quien firma la cotización'],['cond','Condiciones (pago, entrega, garantía)']];
+function drawCfg(){$('#pr').innerHTML=cfg.precios.map((x,i)=>`<tr><td><input type="number" inputmode="decimal" data-pe="${i}" value="${esc(x.e)}"></td><td><input type="number" inputmode="numeric" step="1000" data-pp="${i}" value="${esc(x.p)}"></td><td><button class="x" data-pd="${i}" aria-label="Quitar espesor">×</button></td></tr>`).join('');
+ $('#defs').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" data-df="${k}" value="${esc(cfg[k])}"></label>`).join('');
+ const C=cfg.comp=cfg.comp||clone(DEF.comp);$('#defs').insertAdjacentHTML('beforeend',Object.keys(C).map(k=>`<label>Ganancia acuario ${esc(k.toLowerCase())} (%)<input type="number" data-cp="${esc(k)}" value="${esc(C[k])}"></label>`).join(''));
+ cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});$('#muDefs').innerHTML=MF.map(([k,l])=>`<label>${l}<input type="number" data-mf="${k}" value="${esc(cfg.mu[k])}"></label>`).join('');
+ $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('')}
+$('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
+ if(d.pe!=null)cfg.precios[+d.pe].e=+t.value;if(d.pp!=null)cfg.precios[+d.pp].p=+t.value;if(d.df)cfg[d.df]=+t.value;if(d.mf){cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});cfg.mu[d.mf]=+t.value}if(d.cp){cfg.comp[d.cp]=+t.value;cfg.gan=cfg.comp.Sencillo}if(d.bz){cfg.biz=cfg.biz||{};cfg.biz[d.bz]=t.value}$('#cfgMsg').textContent='Guardando…';clearTimeout(saveCfg.t);saveCfg.t=setTimeout(()=>saveCfg(false),700)});
+$('#pr').addEventListener('click',ev=>{const b=ev.target.closest('[data-pd]');if(b){cfg.precios.splice(+b.dataset.pd,1);drawCfg();saveCfg(false)}});
+$('#addE').onclick=()=>{cfg.precios.push({e:12,p:0});drawCfg()};
+/* aplica precios y ganancias a la cotización abierta; una cotización nueva toma también los demás valores */
+function applyCfg(){const C=cfg.comp||DEF.comp;q.precios=clone(cfg.precios.filter(x=>x.e>0));
+ if(C[q.comp]!=null)q.gan=C[q.comp];
+ if(!q.id)for(const k of ['corte','iva','tra','ref','arm','val','silN','silP'])if(prevCfg&&+q[k]===+prevCfg[k])q[k]=cfg[k];
+ if(!q.id&&q.mu&&prevCfg){const P=Object.assign({},DEF.mu,prevCfg.mu||{}),N=Object.assign({},DEF.mu,cfg.mu||{});for(const k in N)if(+q.mu[k]===+P[k])q.mu[k]=N[k]}
+ prevCfg=clone(cfg);
+ if(q.id)q._d=true;full()}
+let cfgBusy=false,prevCfg=null;
+async function saveCfg(msg){clearTimeout(saveCfg.t);saveCfg.t=0;applyCfg();
+ if(!mode)return;if(cfgBusy){saveCfg.t=setTimeout(()=>saveCfg(msg),400);return}cfgBusy=true;
+ const o=clone(cfg);o.precios=o.precios.filter(x=>x.e>0).sort((a,b)=>a.e-b.e);
+ try{if(mode==='db')await cfgRef.set(o);else LS.set('acuamaro.cfg',o);
+  $('#cfgMsg').textContent='Guardado. Ya se aplicó a la cotización abierta'+(q.id?' (guárdala de nuevo para actualizarla en la bitácora).':'.');if(msg)toast('Precios y datos guardados')}
+ catch(e){$('#cfgMsg').textContent='No se pudo guardar.';toast('No se pudieron guardar los precios')}finally{cfgBusy=false}}
+$('#saveCfg').onclick=()=>{cfg.precios=cfg.precios.filter(x=>x.e>0).sort((a,b)=>a.e-b.e);drawCfg();saveCfg(true)};
+
+function show(v){if(saveCfg.t)saveCfg(false);for(const b of $$('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const m of ['cot','log','cfg'])$('#v-'+m).hidden=m!==v;if(v==='log')drawLog();if(v==='cfg')drawCfg()}
+$$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- arranque ---------- */
+q=blank();gen();full();prevCfg=clone(cfg);showLogo();
+function local(){mode='local';cfg=Object.assign(clone(DEF),normCfg(LS.get('acuamaro.cfg',{})));prevCfg=clone(cfg);showLogo();cots=LS.get('acuamaro.cots',[]);$('#st').textContent='Datos guardados en este dispositivo';if(!q.id&&!q._d){q=blank();gen();full()}drawLog()}
+local();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* instalación y funcionamiento sin conexión */
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#inst').hidden=false});
+$('#inst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>0);instEv=null;$('#inst').hidden=true};
+addEventListener('appinstalled',()=>{$('#inst').hidden=true;toast('Acuamaro quedó instalada')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>

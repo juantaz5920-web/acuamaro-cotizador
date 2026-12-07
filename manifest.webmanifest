@@ -1,0 +1,16 @@
+{
+  "name": "Acuamaro Peces y Acuarios — Cotizador",
+  "short_name": "Acuamaro",
+  "description": "Cotizador de acuarios armados en vidrio templado, con mueble en madera, PDF para el cliente y bitácora.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef5f5",
+  "theme_color": "#0b3c49",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
