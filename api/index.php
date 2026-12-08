@@ -9,13 +9,20 @@
  */
 declare(strict_types=1);
 
+// Nunca mostrar detalles internos (rutas, consultas) en las respuestas.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: no-referrer');
 
 const SESION_DIAS = 60;
 const MAX_INTENTOS = 8;          // intentos fallidos de entrada…
 const VENTANA_INTENTOS = 900;    // …en 15 minutos
+const MAX_INTENTOS_IP = 30;      // fallos desde una misma conexión, probando muchos correos
 const ESTADOS = ['Pendiente', 'Aprobada', 'Rechazada'];
 
 class Fallo extends Exception {
@@ -86,10 +93,14 @@ function db(): PDO {
     );
     CREATE INDEX IF NOT EXISTS cot_creado ON cotizaciones (creado DESC);
     CREATE TABLE IF NOT EXISTS contador (id INTEGER PRIMARY KEY CHECK (id = 1), valor INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, ts INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, ts INTEGER NOT NULL, ip TEXT NOT NULL DEFAULT '');
   ");
+  // Bases creadas con la primera versión: agrega la columna ip.
+  $cols = array_column($pdo->query('PRAGMA table_info(intentos)')->fetchAll(), 'name');
+  if (!in_array('ip', $cols, true)) $pdo->exec("ALTER TABLE intentos ADD COLUMN ip TEXT NOT NULL DEFAULT ''");
   return $pdo;
 }
+function fallo(string $k): void { q('INSERT INTO intentos (clave, ts, ip) VALUES (?,?,?)', [$k, time(), hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '')]); }
 
 function ahora(): string { return gmdate('Y-m-d\TH:i:s.v\Z'); }
 function q(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
@@ -144,7 +155,8 @@ function limitarIntentos(string $mail): string {
   $k = hash('sha256', $mail . '|' . $ip);
   q('DELETE FROM intentos WHERE ts < ?', [time() - VENTANA_INTENTOS]);
   $n = (int)q('SELECT COUNT(*) FROM intentos WHERE clave = ?', [$k])->fetchColumn();
-  if ($n >= MAX_INTENTOS) throw new Fallo('Demasiados intentos. Espera unos minutos.', 429);
+  $nIp = (int)q('SELECT COUNT(*) FROM intentos WHERE ip = ?', [hash('sha256', $ip)])->fetchColumn();
+  if ($n >= MAX_INTENTOS || $nIp >= MAX_INTENTOS_IP) throw new Fallo('Demasiados intentos. Espera unos minutos.', 429);
   return $k;
 }
 
@@ -208,7 +220,7 @@ function atender(string $accion, array $in) {
         if ($admin && !$restablecer) throw new Fallo('Ya existe un administrador.', 403);
         if ($admin) {
           // Recuperación del dueño: solo para el mismo correo del administrador.
-          if ($admin['email'] !== $mail) { q('INSERT INTO intentos VALUES (?,?)', [$k, time()]); throw new Fallo('Ese no es el correo del administrador.', 403); }
+          if ($admin['email'] !== $mail) { fallo($k); throw new Fallo('Ese no es el correo del administrador.', 403); }
           q('UPDATE miembros SET pass = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $admin['id']]);
           q('DELETE FROM sesiones WHERE miembro_id = ?', [$admin['id']]);
           $id = (int)$admin['id'];
@@ -228,8 +240,10 @@ function atender(string $accion, array $in) {
       $mail = correo($in['email'] ?? ''); $pass = (string)($in['pass'] ?? '');
       $k = limitarIntentos($mail);
       $m = q('SELECT * FROM miembros WHERE email = ?', [$mail])->fetch();
-      if (!$m || !password_verify($pass, $m['pass'])) {
-        q('INSERT INTO intentos VALUES (?,?)', [$k, time()]);
+      // Con correo inexistente también se verifica una clave, para que el tiempo de respuesta no revele qué correos existen.
+      $ok = password_verify($pass, $m ? $m['pass'] : '$2y$10$abcdefghijklmnopqrstuuJ8hD8HgOpY0gMy1mOHzL9vXTcN7dW5e');
+      if (!$m || !$ok) {
+        fallo($k);
         throw new Fallo('Correo o contraseña incorrectos.', 401);
       }
       q('DELETE FROM intentos WHERE clave = ?', [$k]);
@@ -369,7 +383,7 @@ try {
   if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['salud'])) {
     // Revisión rápida: la base abre y queda fuera de la carpeta pública.
     db();
-    responder(['base' => 'ok', 'fuera_de_public_html' => strpos(carpetaDatos(), '/public_html/') === false]);
+    responder(['base' => 'ok', 'fuera_de_public_html' => strpos(carpetaDatos(), '/public_html/') === false, 'admin_creado' => hayAdmin()]);
   }
   if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new Fallo('Usa POST.', 405);
   $raw = file_get_contents('php://input', false, null, 0, 20_000_000);
