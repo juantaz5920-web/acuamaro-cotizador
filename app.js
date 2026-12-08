@@ -287,7 +287,6 @@ $$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 /* ---------- arranque ---------- */
 q=blank();gen();full();prevCfg=clone(cfg);showLogo();
-function local(){mode='local';cfg=Object.assign(clone(DEF),normCfg(LS.get('acuamaro.cfg',{})));prevCfg=clone(cfg);showLogo();cots=LS.get('acuamaro.cots',[]);$('#st').textContent='Datos guardados en este dispositivo';if(!q.id&&!q._d){q=blank();gen();full()}drawLog()}
 /* ---------- nube compartida (API propia en este mismo sitio) ---------- */
 let yo=null,rol='admin',equipo=[];
 function isAdmin(){return mode!=='cloud'||rol==='admin'}
@@ -318,8 +317,7 @@ const Nube={
   let n=0;for(let i=0;i<filas.length;i+=200)n+=await api('subir',{lista:filas.slice(i,i+200),sin_reemplazar:!!sinReemplazar});
   await Nube.cargar();return n},
  async equipo(){equipo=await api('equipo_listar');if(rol!=='admin')return;
-  $('#eq').innerHTML=equipo.map(m=>`<tr><td>${esc(m.nombre||'—')}</td><td>${esc(m.email)}</td><td>${m.rol==='admin'?'Administrador':'Colaborador'}</td><td>${m.email===yo.email?'<span class="hint">Tú</span>':`<button class="x" data-eqpw="${esc(m.email)}" aria-label="Nueva contraseña" title="Nueva contraseña">🔑</button> <button class="x" data-eqrm="${esc(m.email)}" aria-label="Quitar acceso" title="Quitar acceso">×</button>`}</td></tr>`).join('');
-  const loc=LS.get('acuamaro.cots',[]);$('#subirBox').hidden=!loc.length;$('#subirTxt').textContent='En este equipo hay '+loc.length+' cotizaciones guardadas antes de usar la nube. Puedes subirlas a la bitácora compartida.'}
+  $('#eq').innerHTML=equipo.map(m=>`<tr><td>${esc(m.nombre||'—')}</td><td>${esc(m.email)}</td><td>${m.rol==='admin'?'Administrador':'Colaborador'}</td><td>${m.email===yo.email?'<span class="hint">Tú</span>':`<button class="x" data-eqpw="${esc(m.email)}" aria-label="Nueva contraseña" title="Nueva contraseña">🔑</button> <button class="x" data-eqrm="${esc(m.email)}" aria-label="Quitar acceso" title="Quitar acceso">×</button>`}</td></tr>`).join('');}
 };
 function lgModo(m){const L={entrar:['Entra con tu correo y contraseña.','Entrar'],admin:['Crea la cuenta del administrador. Solo se hace una vez.','Crear cuenta de administrador']}[m];
  lgModo.m=m;$('#lgSub').textContent=L[0];$('#lgBtn').textContent=L[1];$('#lgErr').textContent='';
@@ -356,7 +354,6 @@ $('#eq').addEventListener('click',ev=>{const pw=ev.target.closest('[data-eqpw]')
   try{if(pw){const n=genPass();await api('equipo_clave',{email:m,pass:n});$('#eqMsg').textContent='Contraseña nueva para '+m+': '+n+' (entrégasela).'}
    else{await api('equipo_quitar',{email:m});await Nube.equipo();toast('Acceso quitado')}}
   catch(e){toast(msgErr(e))}}});
-$('#subir').onclick=async()=>{try{$('#subir').disabled=true;const n=await Nube.subir(LS.get('acuamaro.cots',[]));LS.set('acuamaro.cots',[]);await Nube.equipo();toast(n+' cotizaciones subidas a la nube')}catch(e){toast('No se pudieron subir: '+msgErr(e))}finally{$('#subir').disabled=false}};
 let iniciando=false;
 async function iniciarSesion(){if(iniciando)return;iniciando=true;try{
  if(!Tok.get()){$('#lg').hidden=false;lgModo('entrar');return}
@@ -373,7 +370,7 @@ async function nube(){mode='cloud';$('#st').textContent='Conectando…';q=blank(
  addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!yo)return;try{const c=await Nube.leerCfg();if(c&&JSON.stringify(c)!==JSON.stringify(cfg)){cfg=c;applyCfg();showLogo()}await Nube.cargar()}catch(e){}});
  setInterval(()=>{if(yo&&document.visibilityState==='visible'&&!$('#v-log').hidden)Nube.cargar().catch(()=>{})},30000);
  await iniciarSesion()}
-if(location.protocol==='file:')local();else nube();
+nube();
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* instalación y funcionamiento sin conexión */

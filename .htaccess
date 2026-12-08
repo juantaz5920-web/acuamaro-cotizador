@@ -5,7 +5,7 @@ DirectoryIndex index.html index.php
 # Nunca mostrar los archivos internos del repositorio
 RedirectMatch 404 /\.git(/|$)
 RedirectMatch 404 /api/datos(/|$)
-<FilesMatch "^(\.gitignore|README\.md|LICENSE)$">
+<FilesMatch "^(\.gitignore|README\.md|LICENSE|default\.php)$">
   Require all denied
 </FilesMatch>
 

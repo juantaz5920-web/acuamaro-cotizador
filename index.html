@@ -74,7 +74,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div>
  <section class="card"><h2>Cliente</h2>
   <div class="f">
-   <label>N.º de cotización<input data-k="numero" placeholder="Se asigna al guardar"></label>
+   <label>N.º de cotización<input data-k="numero" placeholder="Se asigna al guardar" readonly tabindex="-1" style="background:var(--pan)"></label>
    <label>Fecha<input type="date" data-k="fecha"></label>
    <label style="grid-column:1/-1">Nombre del cliente<input data-k="cliente.nombre" autocomplete="name" placeholder="Nombre y apellido"></label>
    <label>Teléfono<input data-k="cliente.tel" type="tel" inputmode="tel" placeholder="300 000 0000"></label>
@@ -248,7 +248,7 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
   </div>
   <div class="tbar"><button class="b b1" id="eqAdd">Crear cuenta</button><button class="bs" id="eqGen">Generar contraseña</button></div>
   <p class="hint" id="eqMsg"></p>
-  <div id="subirBox" hidden><h3 style="font-size:16px;margin:18px 0 8px">Cotizaciones de este equipo</h3><p class="hint" id="subirTxt"></p><button class="bs" id="subir">Subir a la bitácora compartida</button></div>
+
  </section>
  <p class="hint" id="soloAdm" hidden style="background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px">Solo el administrador puede cambiar precios, ganancias y datos del negocio. Aquí los ves tal como se usan en las cotizaciones.</p>
  <section class="card"><h2>Precios del vidrio templado por m²</h2>
@@ -311,5 +311,5 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body></html>

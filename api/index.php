@@ -200,7 +200,8 @@ function guardarCot(array $c, string $por, bool $soloSiNueva = false, ?array $hi
   $existe = q('SELECT 1 FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
   if ($existe) {
     if ($soloSiNueva) return;
-    q('UPDATE cotizaciones SET numero=:numero, cliente=:cliente, total=:total, estado=:estado, data=:data,
+    unset($fila['numero']); // el número de una cotización guardada no se cambia
+    q('UPDATE cotizaciones SET cliente=:cliente, total=:total, estado=:estado, data=:data,
        actualizado=:actualizado, actualizado_por=:actualizado_por WHERE id=:id', $fila + ['id' => $id]);
     // Toda modificación de una cotización guardada queda en el seguimiento (no se puede borrar desde la app).
     if ($hist !== null) anotar($id, $por, 'edicion', texto($hist['motivo'] ?? '', 300) ?: 'Sin motivo', texto($hist['cambios'] ?? '', 1500));
