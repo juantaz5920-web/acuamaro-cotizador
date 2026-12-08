@@ -366,6 +366,11 @@ function atender(string $accion, array $in) {
 
 /* ---------- arranque ---------- */
 try {
+  if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['salud'])) {
+    // Revisión rápida: la base abre y queda fuera de la carpeta pública.
+    db();
+    responder(['base' => 'ok', 'fuera_de_public_html' => strpos(carpetaDatos(), '/public_html/') === false]);
+  }
   if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new Fallo('Usa POST.', 405);
   $raw = file_get_contents('php://input', false, null, 0, 20_000_000);
   $in = json_decode($raw ?: '{}', true);
