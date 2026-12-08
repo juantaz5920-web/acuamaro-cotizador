@@ -63,7 +63,7 @@ Aplicación web sin compilación, más una API pequeña en PHP:
 - `.htaccess` — bloquea archivos internos y obliga https.
 - `docs/` — solo redirige la dirección vieja de GitHub Pages a cotizador.acuamaro.co.
 
-Se publica en Hostinger: la carpeta `public_html/cotizador` de acuamaro.co es un clon de este repositorio (rama `main`). Para probarla en tu computador: `php -S localhost:8000` y abre `http://localhost:8000`.
+Se publica en Hostinger: la carpeta `public_html/cotizador/app` de acuamaro.co es un clon de este repositorio (rama `main`). Para probarla en tu computador: `php -S localhost:8000` y abre `http://localhost:8000`.
 
 ## Licencia
 

@@ -31,9 +31,11 @@ function responder($data, int $http = 200): void {
 
 /* ---------- carpeta de datos (fuera de public_html) ---------- */
 function carpetaDatos(): string {
-  // api/ → cotizador/ → public_html/ → carpeta del dominio (no es pública)
-  $fuera = dirname(__DIR__, 3) . '/acuamaro-cotizador-datos';
-  if (is_dir($fuera) || @mkdir($fuera, 0700, true)) return $fuera;
+  // Sube hasta public_html y usa la carpeta del dominio, que no es pública.
+  $d = __DIR__;
+  while ($d !== dirname($d) && basename($d) !== 'public_html') $d = dirname($d);
+  $fuera = basename($d) === 'public_html' ? dirname($d) . '/acuamaro-cotizador-datos' : '';
+  if ($fuera !== '' && (is_dir($fuera) || @mkdir($fuera, 0700, true))) return $fuera;
   // Respaldo: carpeta protegida dentro de la app.
   $dentro = __DIR__ . '/datos';
   if (!is_dir($dentro)) @mkdir($dentro, 0700, true);
