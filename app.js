@@ -73,7 +73,13 @@ function upd(){const c=calc();
  $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')+(+q.n>1?' Son '+q.n+' acuarios: escribe las cantidades de todos los muebles juntos.':'')).trim()}
  tank();dirty()}
 function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
-function full(){bind();drawPz();upd()}
+function full(){bind();drawPz();upd();verSeg()}
+const fh=t=>{try{return new Date(t).toLocaleString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return t}};
+async function verSeg(){const box=$('#cSeg'),id=q.id;if(!id||!cots.some(c=>c.id===id)){box.hidden=true;return}
+ let L=[];try{L=mode==='cloud'?await api('cot_historial',{id}):(q.historial||[])}catch(e){L=null}
+ if(q.id!==id)return;box.hidden=false;
+ const c=cots.find(x=>x.id===id),ini=`<li><b>Creada</b> · ${esc(fh(c?.creado))}${c?._por?' · '+esc(nomDe(c._por)):''}</li>`;
+ $('#seg').innerHTML=L==null?'<li class="hint">Sin conexión: no se pudo cargar el seguimiento.</li>':L.map(h=>`<li><b>${h.tipo==='estado'?'Cambio de estado':'Modificada'}</b> · ${esc(fh(h.fecha))}${h.por?' · '+esc(nomDe(h.por)):''}${h.motivo?`<div>Motivo: ${esc(h.motivo)}</div>`:''}${h.cambios?`<div class="c">${esc(h.cambios)}</div>`:''}</li>`).join('')+ini}
 
 /* ---------- eventos del cotizador ---------- */
 const regenKeys=['L','A','P','e','n','tapa','desc'];
@@ -104,14 +110,33 @@ $('#bPdf').onclick=pdf;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 function rec(){const c=calc(),o=clone(q);delete o._d;delete o._por;delete o._mod;o.sil=(+o.silN||0)*(+o.silP||0);o.total=c.total;o.area=c.area;o.costo=c.costo;o.actualizado=new Date().toISOString();return o}
+const CMP=[['cliente.nombre','Cliente'],['cliente.tel','Teléfono'],['cliente.correo','Correo'],['fecha','Fecha'],['L','Largo (cm)'],['A','Alto (cm)'],['P','Profundidad (cm)'],['e','Espesor (mm)'],['n','Cantidad'],['tapa','Tapa'],['comp','Exigencia acuario'],['gan','Ganancia acuario (%)'],['ivaOn','Cobrar IVA'],['traOn','Transporte incluido'],['tra','Transporte ($)'],['ref','Refuerzos ($)'],['otr','Otros ($)'],['arm','Armado y pegado ($)'],['mu.on','Mueble'],['mu.exig','Exigencia mueble'],['mu.color','Color del mueble'],['mu.alto','Alto del mueble (cm)'],['mu.det','Detalle del mueble'],['mu.lamN','Láminas'],['mu.canM','Madecanto (m)'],['mu.bisN','Bisagras'],['mu.acc','Accesorios ($)'],['mu.moPct','Mano de obra mueble (%)'],['mu.gan','Ganancia mueble (%)'],['obs','Observaciones'],['val','Validez (días)']];
+function cambiosDe(a,b){const g=(o,k)=>k.split('.').reduce((x,p)=>x?.[p],o),f=v=>v===true?'Sí':v===false?'No':v==null||v===''?'—':String(v);
+ const out=[];for(const[k,l]of CMP){const x=g(a,k),y=g(b,k);if(f(x)!==f(y))out.push(l+': '+f(x)+' → '+f(y))}
+ if(JSON.stringify(a.piezas||[])!==JSON.stringify(b.piezas||[])&&!out.some(t=>/Largo|Alto|Profundidad|Espesor|Cantidad|Tapa/.test(t)))out.push('Piezas de vidrio ajustadas a mano');
+ if(Math.round(+a.total||0)!==Math.round(+b.total||0))out.push('Total: '+$f(a.total)+' → '+$f(b.total));
+ return out}
+const firma=o=>{const x=clone(o);for(const k of ['actualizado','_por','_mod','_ed','_d','historial','rev','revFecha','creado'])delete x[k];return JSON.stringify(x,Object.keys(x).sort())};
+// Pide el motivo de una modificación; devuelve el texto o null si se cancela.
+function pedirMotivo(cam){return new Promise(res=>{$('#mCam').textContent=cam.length?cam.join('\n'):'Sin cambios en los datos principales.';$('#mCam').style.whiteSpace='pre-line';$('#mMot').value='';$('#mErr').textContent='';$('#dlgM').hidden=false;setTimeout(()=>$('#mMot').focus(),50);
+ $('#mOk').onclick=()=>{const m=$('#mMot').value.trim();if(m.length<3){$('#mErr').textContent='Escribe el motivo del cambio.';return}$('#dlgM').hidden=true;res(m)};
+ $('#mNo').onclick=()=>{$('#dlgM').hidden=true;res(null)}})}
 async function save(msg){if(!mode){toast('Espera un momento, conectando con el almacenamiento…');return false}
  if(!q.cliente.nombre.trim()){toast('Escribe el nombre del cliente antes de guardar');$('[data-k="cliente.nombre"]').focus();return false}
+  const prev=q.id?cots.find(c=>c.id===q.id):null;
+  if(prev&&!q._d)return true; // ya está guardada tal cual (por ejemplo, al volver a sacar el PDF)
+  let motivo=null,cam=null;
+  if(prev){const nueva=rec();cam=cambiosDe(prev,nueva);
+   if(!cam.length){if(firma(prev)===firma(nueva)){q._d=false;dirty();return true} // se cambió algo y se dejó igual
+    cam=['Otros ajustes de costos o piezas']}
+   motivo=await pedirMotivo(cam);if(motivo==null)return false;q.rev=(+q.rev||0)+1;q.revFecha=today()}
   try{if(!q.id){q.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);q.creado=new Date().toISOString()}
  if(mode==='cloud'&&!String(q.numero||'').trim()){q.numero=await Nube.numero();$('[data-k=numero]').value=q.numero}
  const o=rec();
- if(mode==='cloud'){await Nube.guardar(o)}else{const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(o):cots[i]=o;if(!LS.set('acuamaro.cots',cots))throw{code:'quota_exceeded'};drawLog()}
-  q._d=false;dirty();if(msg)toast('Cotización '+q.numero+' guardada');return true}
- catch(e){if(mode==='cloud'&&!cots.some(c=>c.id===q.id)){q.id=null}toast(e&&e.code==='quota_exceeded'?'La bitácora está llena: elimina cotizaciones antiguas.':mode==='cloud'?'No se pudo guardar en la nube. Revisa tu conexión.':'No se pudo guardar. Intenta de nuevo.');return false}}
+ if(prev&&mode!=='cloud'){o.historial=[{fecha:new Date().toISOString(),por:'',tipo:'edicion',motivo,cambios:cam.join('\n')},...(prev.historial||[])];q.historial=o.historial}
+ if(mode==='cloud'){await Nube.guardar(o,motivo,cam&&cam.join('\n'))}else{const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(o):cots[i]=o;if(!LS.set('acuamaro.cots',cots))throw{code:'quota_exceeded'};drawLog()}
+  q._d=false;dirty();verSeg();if(msg)toast('Cotización '+q.numero+' guardada');return true}
+ catch(e){if(prev){q.rev=Math.max(0,(+q.rev||1)-1)}if(mode==='cloud'&&!cots.some(c=>c.id===q.id)){q.id=null}toast(e&&e.code==='quota_exceeded'?'La bitácora está llena: elimina cotizaciones antiguas.':mode==='cloud'?'No se pudo guardar en la nube. Revisa tu conexión.':'No se pudo guardar. Intenta de nuevo.');return false}}
 
 /* ---------- PDF ---------- */
 const clean=s=>String(s).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
@@ -141,7 +166,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
  if(okLogo(b.logo)){try{const pr=d.getImageProperties(b.logo),r=pr.width/pr.height;let ih=20,iw=ih*r;if(iw>46){iw=46;ih=iw/r}d.addImage(b.logo,pr.fileType,M,11+(20-ih)/2,iw,ih);lx=M+iw+5}catch(e){lx=M}}
  else{d.setFillColor(...AQ);d.circle(M+10,21,10,'F');d.setFillColor(255,255,255);d.ellipse(M+8.6,21,5.6,3.4,'F');d.triangle(M+13,21,M+17.5,17.6,M+17.5,24.4,'F');d.setFillColor(...T);d.circle(M+5.6,20.3,.8,'F');lx=M+25}
  tc(T);fs(21,'bold');d.text('ACUAMARO',lx,20);tc(AQ);fs(10.5);d.text('Peces y Acuarios',lx,26);
- tc(INK);fs(17,'bold');d.text('Cotización',W-M,18.5,{align:'right'});fs(10);tc(MU);d.text('N.º '+q.numero,W-M,24.5,{align:'right'});
+ tc(INK);fs(17,'bold');d.text('Cotización',W-M,18.5,{align:'right'});fs(10);tc(MU);d.text('N.º '+q.numero,W-M,24.5,{align:'right'});if(+q.rev){fs(8.5);d.text('Revisión '+q.rev+(q.revFecha?' · '+q.revFecha.split('-').reverse().join('/'):''),W-M,29,{align:'right'})}
  const info=[b.nit&&'NIT '+b.nit,b.tel&&'Tel. '+b.tel,b.correo,b.dir,b.redes].filter(Boolean).join('   |   ');
  fs(8.5);tc(MU);if(info)d.text(d.splitTextToSize(info,W-2*M)[0],M,36);
  d.setDrawColor(...AQ);d.setLineWidth(.7);d.line(M,39.5,W-M,39.5);
@@ -195,14 +220,14 @@ function drawLog(){const s=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
  const L=[...cots].sort((a,b)=>(b.creado||'').localeCompare(a.creado||'')).filter(c=>(!fe||c.estado===fe)&&(!s||[c.numero,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo].join(' ').toLowerCase().includes(s)));
  const sum=f=>cots.filter(f).reduce((a,c)=>a+(+c.total||0),0),ap=cots.filter(c=>c.estado==='Aprobada');
  $('#figs').innerHTML=`<div class="fg"><b class="num">${cots.length}</b><span>cotizaciones guardadas</span></div><div class="fg"><b class="num">${$f(sum(()=>true))}</b><span>valor total cotizado</span></div><div class="fg"><b class="num">${ap.length}</b><span>aprobadas · ${$f(sum(c=>c.estado==='Aprobada'))}</span></div><div class="fg"><b class="num">${cots.length?Math.round(ap.length/cots.length*100):0}%</b><span>tasa de aprobación</span></div>`;
- $('#lt').innerHTML=L.map(c=>`<tr><td><a data-open="${esc(c.id)}">${esc(c.numero)}</a></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}${mode==='cloud'&&c._por?`<br><span style="color:var(--mut);font-size:13px">por ${esc(nomDe(c._por))}</span>`:''}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td>${isAdmin()?`<button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
+ $('#lt').innerHTML=L.map(c=>`<tr><td><button class="lnk" type="button" data-open="${esc(c.id)}" style="font-weight:700">${esc(c.numero)}</button>${+c._ed||+c.rev?`<span class="ed">✎ ${+c._ed||+c.rev}</span>`:''}<div class="acc" style="margin-top:6px"><button class="bs" type="button" data-open="${esc(c.id)}">Abrir / editar</button><button class="bs" type="button" data-pdf="${esc(c.id)}">PDF</button></div></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}${mode==='cloud'&&c._por?`<br><span style="color:var(--mut);font-size:13px">por ${esc(nomDe(c._por))}</span>`:''}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td>${isAdmin()?`<button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
 $('#q').oninput=drawLog;$('#fe').onchange=drawLog;
-$('#lt').addEventListener('click',ev=>{const o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rm]');
- if(o){const c=cots.find(x=>x.id===o.dataset.open);if(c){const go=()=>{q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0)};if(!q._d||q.id===c.id){go();return}$('#dlgT').textContent='La cotización abierta tiene cambios sin guardar. ¿Abrir '+c.numero+' de todas formas?';$('#dlgY').textContent='Abrir';$('#dlg').hidden=false;$('#dlgY').onclick=()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';go()}}}
+$('#lt').addEventListener('click',ev=>{const pd=ev.target.closest('[data-pdf]'),o=ev.target.closest('[data-open]')||pd,r=ev.target.closest('[data-rm]');
+ if(o){const c=cots.find(x=>x.id===(o.dataset.open||o.dataset.pdf));if(c){const go=()=>{q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0);if(pd)setTimeout(()=>pdf(),300)};if(!q._d||q.id===c.id){go();return}$('#dlgT').textContent='La cotización abierta tiene cambios sin guardar. ¿Abrir '+c.numero+' de todas formas?';$('#dlgY').textContent='Abrir';$('#dlg').hidden=false;$('#dlgY').onclick=()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';go()}}}
  if(r){const c=cots.find(x=>x.id===r.dataset.rm);$('#dlgT').textContent='¿Eliminar la cotización '+(c?.numero||'')+' de '+(c?.cliente?.nombre||'')+'? No se puede deshacer.';$('#dlg').hidden=false;$('#dlgY').onclick=async()=>{$('#dlg').hidden=true;try{if(mode==='cloud'){await Nube.eliminar(c.id)}else{cots=cots.filter(x=>x.id!==c.id);LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.id=null;dirty()}toast('Cotización eliminada')}catch(e){toast('No se pudo eliminar')}}}});
 $('#dlgN').onclick=()=>$('#dlg').hidden=true;
 $('#lt').addEventListener('change',async ev=>{const s=ev.target.closest('[data-est]');if(!s)return;const c=cots.find(x=>x.id===s.dataset.est);if(!c)return;
- try{if(mode==='cloud'){await Nube.estado(c,s.value)}else{c.estado=s.value;LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.estado=s.value;bind()}toast('Estado actualizado')}catch(e){toast('No se pudo actualizar')}});
+ try{if(mode==='cloud'){await Nube.estado(c,s.value)}else{c.estado=s.value;LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.estado=s.value;bind();verSeg()}toast('Estado actualizado')}catch(e){toast('No se pudo actualizar')}});
 $('#csv').onclick=async()=>{const h=['Numero','Fecha','Cliente','Telefono','Correo','Largo cm','Alto cm','Prof cm','Espesor mm','Cantidad','Mueble','Area m2','Costo','Total','Estado'];
  const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&isNaN(+v))v="'"+v;return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const t='﻿'+[h,...cots.map(c=>[c.numero,c.fecha,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo,c.L,c.A,c.P,c.e,c.n,c.mu?.on?'Si':'No',(+c.area||0).toFixed(3),Math.round(c.costo||0),Math.round(c.total||0),c.estado])].map(r=>r.map(cell).join(';')).join('\n');
@@ -267,8 +292,8 @@ function local(){mode='local';cfg=Object.assign(clone(DEF),normCfg(LS.get('acuam
 let yo=null,rol='admin',equipo=[];
 function isAdmin(){return mode!=='cloud'||rol==='admin'}
 const nomDe=m=>{const e=equipo.find(x=>x.email===m);return e&&e.nombre?e.nombre:String(m||'').split('@')[0]};
-const limpia=o=>{const x=clone(o);delete x._por;delete x._mod;delete x._d;return x};
-const fila=r=>Object.assign({},r.data||{},{id:r.id,numero:r.numero,estado:r.estado,creado:(r.data&&r.data.creado)||r.creado,_por:r.creado_por,_mod:r.actualizado_por});
+const limpia=o=>{const x=clone(o);delete x._por;delete x._mod;delete x._d;delete x._ed;return x};
+const fila=r=>Object.assign({},r.data||{},{id:r.id,numero:r.numero,estado:r.estado,creado:(r.data&&r.data.creado)||r.creado,_por:r.creado_por,_mod:r.actualizado_por,_ed:r.ediciones||0});
 const okMail=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
 const Tok={get:()=>{try{return localStorage.getItem('acuamaro.sesion')||''}catch(e){return ''}},set:t=>{try{t?localStorage.setItem('acuamaro.sesion',t):localStorage.removeItem('acuamaro.sesion')}catch(e){}}};
 async function api(accion,datos){
@@ -282,9 +307,9 @@ const Nube={
  async cargar(){const d=await api('cot_listar');cots=d.map(fila);LS.set('acuamaro.cache',cots);drawLog();$('#st').textContent='En línea · '+(rol==='admin'?'Administrador':'Colaborador')},
  async leerCfg(){const d=await api('cfg_leer');return d&&Object.keys(d).length?Object.assign(clone(DEF),normCfg({...d})):null},
  async numero(){return api('numero')},
- async guardar(o){const prev=cots.find(c=>c.id===o.id);
-  await api('cot_guardar',{cot:{id:o.id,numero:o.numero,cliente:o.cliente?.nombre||'',total:Math.round(o.total||0),estado:o.estado||'Pendiente',data:limpia(o),creado:o.creado||new Date().toISOString()}});
-  const f=Object.assign(limpia(o),{_por:prev?prev._por:yo.email,_mod:yo.email});const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(f):cots[i]=f;drawLog()},
+ async guardar(o,motivo,cambios){const prev=cots.find(c=>c.id===o.id);
+  await api('cot_guardar',{motivo:motivo||'',cambios:cambios||'',cot:{id:o.id,numero:o.numero,cliente:o.cliente?.nombre||'',total:Math.round(o.total||0),estado:o.estado||'Pendiente',data:limpia(o),creado:o.creado||new Date().toISOString()}});
+  const f=Object.assign(limpia(o),{_por:prev?prev._por:yo.email,_mod:yo.email,_ed:(prev?._ed||0)+(motivo?1:0)});const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(f):cots[i]=f;drawLog()},
  async estado(c,v){const d=limpia(Object.assign({},c,{estado:v}));await api('cot_estado',{id:c.id,estado:v,data:d});c.estado=v;drawLog()},
  async eliminar(id){await api('cot_eliminar',{id});cots=cots.filter(x=>x.id!==id);drawLog()},
  async cfg(o){await api('cfg_guardar',{data:o})},

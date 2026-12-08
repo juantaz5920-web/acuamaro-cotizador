@@ -94,6 +94,16 @@ function db(): PDO {
     CREATE INDEX IF NOT EXISTS cot_creado ON cotizaciones (creado DESC);
     CREATE TABLE IF NOT EXISTS contador (id INTEGER PRIMARY KEY CHECK (id = 1), valor INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, ts INTEGER NOT NULL, ip TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS historial (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cot_id TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      por TEXT NOT NULL,
+      tipo TEXT NOT NULL DEFAULT 'edicion',
+      motivo TEXT NOT NULL DEFAULT '',
+      cambios TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS hist_cot ON historial (cot_id, id);
   ");
   // Bases creadas con la primera versión: agrega la columna ip.
   $cols = array_column($pdo->query('PRAGMA table_info(intentos)')->fetchAll(), 'name');
@@ -170,9 +180,10 @@ function filaCot(array $r): array {
     'id' => $r['id'], 'numero' => $r['numero'], 'estado' => $r['estado'],
     'data' => json_decode($r['data'], true) ?: new stdClass(),
     'creado' => $r['creado'], 'creado_por' => $r['creado_por'], 'actualizado_por' => $r['actualizado_por'],
+    'ediciones' => (int)($r['ediciones'] ?? 0),
   ];
 }
-function guardarCot(array $c, string $por, bool $soloSiNueva = false): void {
+function guardarCot(array $c, string $por, bool $soloSiNueva = false, ?array $hist = null): void {
   $id = texto($c['id'] ?? '', 100);
   if ($id === '') throw new Fallo('Cotización sin identificador.');
   $estado = in_array($c['estado'] ?? '', ESTADOS, true) ? $c['estado'] : 'Pendiente';
@@ -191,12 +202,17 @@ function guardarCot(array $c, string $por, bool $soloSiNueva = false): void {
     if ($soloSiNueva) return;
     q('UPDATE cotizaciones SET numero=:numero, cliente=:cliente, total=:total, estado=:estado, data=:data,
        actualizado=:actualizado, actualizado_por=:actualizado_por WHERE id=:id', $fila + ['id' => $id]);
+    // Toda modificación de una cotización guardada queda en el seguimiento (no se puede borrar desde la app).
+    if ($hist !== null) anotar($id, $por, 'edicion', texto($hist['motivo'] ?? '', 300) ?: 'Sin motivo', texto($hist['cambios'] ?? '', 1500));
   } else {
     $creado = texto($c['creado'] ?? '', 40) ?: ahora();
     q('INSERT INTO cotizaciones (id, numero, cliente, total, estado, data, creado_por, creado, actualizado, actualizado_por)
        VALUES (:id,:numero,:cliente,:total,:estado,:data,:creado_por,:creado,:actualizado,:actualizado_por)',
        $fila + ['id' => $id, 'creado_por' => texto($c['creado_por'] ?? '', 200) ?: $por, 'creado' => $creado]);
   }
+}
+function anotar(string $id, string $por, string $tipo, string $motivo, string $cambios): void {
+  q('INSERT INTO historial (cot_id, fecha, por, tipo, motivo, cambios) VALUES (?,?,?,?,?,?)', [$id, ahora(), $por, $tipo, $motivo, $cambios]);
 }
 function ajustarNumeracion(int $desde): void {
   $actual = (int)(q('SELECT valor FROM contador WHERE id = 1')->fetchColumn() ?: 0);
@@ -281,29 +297,38 @@ function atender(string $accion, array $in) {
 
     case 'cot_listar':
       yo();
-      return array_map('filaCot', q('SELECT * FROM cotizaciones ORDER BY creado DESC LIMIT 2000')->fetchAll());
+      return array_map('filaCot', q("SELECT c.*, (SELECT COUNT(*) FROM historial h WHERE h.cot_id = c.id AND h.tipo = 'edicion') AS ediciones
+                                    FROM cotizaciones c ORDER BY c.creado DESC LIMIT 2000")->fetchAll());
+
+    case 'cot_historial':
+      yo();
+      return q('SELECT fecha, por, tipo, motivo, cambios FROM historial WHERE cot_id = ? ORDER BY id DESC LIMIT 200', [texto($in['id'] ?? '', 100)])->fetchAll();
 
     case 'cot_guardar': {
       $y = yo(); $c = $in['cot'] ?? null;
       if (!is_array($c)) throw new Fallo('Datos inválidos.');
       unset($c['creado_por']);
-      guardarCot($c, $y['email']);
+      guardarCot($c, $y['email'], false, ['motivo' => $in['motivo'] ?? '', 'cambios' => $in['cambios'] ?? '']);
       return true;
     }
 
     case 'cot_estado': {
       $y = yo(); $id = texto($in['id'] ?? '', 100); $estado = $in['estado'] ?? '';
       if (!in_array($estado, ESTADOS, true)) throw new Fallo('Estado inválido.');
+      $antes = q('SELECT estado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
       $s = q('UPDATE cotizaciones SET estado = ?, data = ?, actualizado = ?, actualizado_por = ? WHERE id = ?',
         [$estado, jsonDe($in['data'] ?? []), ahora(), $y['email'], $id]);
       if (!$s->rowCount()) throw new Fallo('La cotización ya no existe.', 404);
+      if ($antes !== $estado) anotar($id, $y['email'], 'estado', '', 'Estado: ' . $antes . ' → ' . $estado);
       return true;
     }
 
     case 'cot_eliminar': {
       soloAdmin();
-      $s = q('DELETE FROM cotizaciones WHERE id = ?', [texto($in['id'] ?? '', 100)]);
+      $id = texto($in['id'] ?? '', 100);
+      $s = q('DELETE FROM cotizaciones WHERE id = ?', [$id]);
       if (!$s->rowCount()) throw new Fallo('La cotización ya no existe.', 404);
+      q('DELETE FROM historial WHERE cot_id = ?', [$id]);
       return true;
     }
 
@@ -372,6 +397,7 @@ function atender(string $accion, array $in) {
         'app' => 'acuamaro-cotizador', 'generado' => ahora(),
         'config' => $cfg ? json_decode($cfg, true) : null,
         'cotizaciones' => array_map('filaCot', q('SELECT * FROM cotizaciones ORDER BY creado')->fetchAll()),
+        'historial' => q('SELECT cot_id, fecha, por, tipo, motivo, cambios FROM historial ORDER BY id')->fetchAll(),
       ];
     }
   }
