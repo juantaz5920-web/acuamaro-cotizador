@@ -221,14 +221,13 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
   <div class="tbar"><button class="bs" id="cambPass">Cambiar contraseña</button><button class="bs" id="salir2">Cerrar sesión</button></div>
  </section>
  <section class="card" id="cEquipo" hidden><h2>Equipo</h2>
-  <p class="hint" style="margin-top:-6px">Crea aquí las cuentas de tus colaboradores. Entrégale a cada uno su correo y contraseña; con eso entran a la app y comparten la misma bitácora y los mismos precios.</p>
+  <p class="hint" style="margin-top:-6px">Solo tú, como administrador, decides quién entra. Crea aquí la cuenta de cada colaborador y entrégale su correo y contraseña; con eso entra a la app y comparte la misma bitácora y los mismos precios. Si le quitas el acceso, deja de entrar de inmediato.</p>
   <table class="lt"><thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th></th></tr></thead><tbody id="eq"></tbody></table>
   <h3 style="font-size:16px;margin:18px 0 8px">Agregar colaborador</h3>
   <div class="f">
    <label>Nombre<input id="eqNom" autocomplete="off"></label>
    <label>Correo<input id="eqMail" type="email" autocomplete="off" inputmode="email"></label>
    <label>Contraseña (mínimo 8 caracteres)<input id="eqPass" type="text" autocomplete="off"></label>
-   <label>Perfil<select id="eqRol"><option value="vendedor">Colaborador</option><option value="admin">Administrador</option></select></label>
   </div>
   <div class="tbar"><button class="b b1" id="eqAdd">Crear cuenta</button><button class="bs" id="eqGen">Generar contraseña</button></div>
   <p class="hint" id="eqMsg"></p>
@@ -572,7 +571,7 @@ async function salir(){try{await sb.auth.signOut()}catch(e){}LS.set('acuamaro.ca
 $('#salir').onclick=salir;$('#salir2').onclick=salir;
 $('#cambPass').onclick=async()=>{const a=$('#nPass').value,b=$('#nPass2').value;if(a.length<8||a!==b){toast(a.length<8?'Mínimo 8 caracteres':'Las contraseñas no coinciden');return}try{chk(await sb.auth.updateUser({password:a}));$('#nPass').value=$('#nPass2').value='';toast('Contraseña cambiada')}catch(e){toast(msgErr(e))}};
 $('#eqGen').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint32Array(10));$('#eqPass').value=[...r].map(x=>c[x%c.length]).join('')};
-$('#eqAdd').onclick=async()=>{const nom=$('#eqNom').value.trim(),mail=$('#eqMail').value.trim().toLowerCase(),pw=$('#eqPass').value,rl=$('#eqRol').value,M=$('#eqMsg');
+$('#eqAdd').onclick=async()=>{const nom=$('#eqNom').value.trim(),mail=$('#eqMail').value.trim().toLowerCase(),pw=$('#eqPass').value,rl='vendedor',M=$('#eqMsg');
  if(!okMail(mail)){M.textContent='Escribe un correo válido.';return}if(pw.length<8){M.textContent='La contraseña debe tener mínimo 8 caracteres.';return}
  $('#eqAdd').disabled=true;M.textContent='Creando cuenta…';let ya=false,conf=false;
  try{const tmp=supabase.createClient(NUBE.url,NUBE.clave,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'acuamaro-alta'}});

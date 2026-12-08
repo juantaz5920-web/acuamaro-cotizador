@@ -106,8 +106,10 @@ drop policy if exists miembros_agregar  on public.miembros;
 drop policy if exists miembros_cambiar  on public.miembros;
 drop policy if exists miembros_quitar   on public.miembros;
 create policy miembros_ver     on public.miembros for select to authenticated using (es_miembro());
-create policy miembros_agregar on public.miembros for insert to authenticated with check (es_admin());
-create policy miembros_cambiar on public.miembros for update to authenticated using (es_admin()) with check (es_admin());
+-- Solo el administrador da acceso, y solo puede crear colaboradores: nunca otro administrador.
+create policy miembros_agregar on public.miembros for insert to authenticated with check (es_admin() and rol = 'vendedor');
+create policy miembros_cambiar on public.miembros for update to authenticated using (es_admin())
+  with check (es_admin() and (rol = 'vendedor' or email = mi_correo()));
 create policy miembros_quitar  on public.miembros for delete to authenticated using (es_admin() and email <> mi_correo());
 
 drop policy if exists config_ver     on public.config;

@@ -36,6 +36,8 @@ La app tiene dos perfiles, cada uno con **correo y contraseña**:
 | Cambiar precios, ganancias, logo y datos del negocio | ✅ | ❌ (los ve) |
 | Crear y quitar cuentas de colaboradores | ✅ | ❌ |
 
+Hay **un solo administrador** (la primera cuenta que se crea). Solo él decide quién entra: desde la app únicamente se pueden crear colaboradores, y la base de datos impide crear otro administrador.
+
 Todos comparten la misma bitácora, la misma numeración (COT-0001, COT-0002…) y los mismos precios. Cada cotización muestra quién la hizo.
 
 ### Configuración (una sola vez, unos 10 minutos)
