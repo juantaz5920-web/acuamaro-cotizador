@@ -176,14 +176,14 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
    <label>Otros accesorios: manijas, rieles, patas ($)<input data-k="mu.acc" type="number" inputmode="numeric" step="1000"></label>
    <label>Corte de melamina ($)<input data-k="mu.cor" type="number" inputmode="numeric" step="1000"></label>
    <label>Transporte de madera ($)<input data-k="mu.tra" type="number" inputmode="numeric" step="1000"></label>
-   <label>Mano de obra del mueble ($)<input data-k="mu.mo" type="number" inputmode="numeric" step="1000"></label>
   </div>
-  <h3>Ganancia del mueble (uso interno)</h3>
+  <h3>Mano de obra y ganancia del mueble (uso interno)</h3>
   <div class="f">
-   <label>Exigencia del mueble<select data-k="mu.exig" id="selMu"></select></label>
+   <label style="grid-column:1/-1">Exigencia del mueble<select data-k="mu.exig" id="selMu"></select></label>
+   <label>Mano de obra (% de los materiales)<input data-k="mu.moPct" type="number" inputmode="decimal" step="1" min="0" placeholder="Valor fijo anterior"></label>
    <label>Ganancia del mueble (%)<input data-k="mu.gan" type="number" inputmode="decimal" step="1" min="0"></label>
   </div>
-  <p class="hint" style="margin-top:4px">Sencillo: caja con puertas. Medio: cajones, divisiones o espacio para filtro. Exigente: diseño especial, muchos cortes o acabados. Los porcentajes de cada nivel se cambian en «Precios y datos».</p>
+  <p class="hint" style="margin-top:4px">La mano de obra se calcula sola sobre los materiales (melamina, madecanto, bisagras, tornillos y accesorios). Sencillo: caja con puertas. Medio: cajones, divisiones o espacio para filtro. Exigente: diseño especial, muchos cortes o acabados. Los porcentajes de cada nivel se cambian en «Precios y datos».</p>
   <table class="sum" style="margin-top:12px"><tbody id="muSum"></tbody></table>
   <p class="warn" id="muWarn"></p>
  </div>

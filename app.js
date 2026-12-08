@@ -5,15 +5,19 @@ const COP=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximum
 const $f=v=>COP.format(Math.round(v||0)), nf=(v,d=2)=>(+v||0).toLocaleString('es-CO',{maximumFractionDigits:d});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const DEF={precios:[{e:6,p:70000},{e:8,p:110000},{e:10,p:130000},{e:19,p:440000}],corte:5000,iva:19,ivaOn:true,gan:40,comp:{Sencillo:40,Medio:50,Complejo:60},muComp:{Sencillo:35,Medio:40,Exigente:50},mu:{lamP:0,canP:0,bisP:0,tor:0,tra:0,mo:0},arm:0,silN:1,silP:18000,tra:30000,ref:20000,val:15,red:true,biz:{nit:'',tel:'',correo:'',dir:'Cali, Valle del Cauca',redes:'',resp:'Juan Girón',cond:'',logo:''}};
+const DEF={precios:[{e:6,p:70000},{e:8,p:110000},{e:10,p:130000},{e:19,p:440000}],corte:5000,iva:19,ivaOn:true,gan:40,comp:{Sencillo:40,Medio:50,Complejo:60},muComp:{Sencillo:35,Medio:40,Exigente:50},muMo:{Sencillo:30,Medio:40,Exigente:50},mu:{lamP:0,canP:0,bisP:0,tor:0,tra:0,mo:0},arm:0,silN:1,silP:18000,tra:30000,ref:20000,val:15,red:true,biz:{nit:'',tel:'',correo:'',dir:'Cali, Valle del Cauca',redes:'',resp:'Juan Girón',cond:'',logo:''}};
 let cfg=clone(DEF), cots=[], q, mode=null, db=null, colRef=null, cfgRef=null;
 
 function sug(A){return A<=35?6:A<=50?8:A<=75?10:19}
 function nextNum(){let m=0;for(const c of cots){const n=parseInt(String(c.numero||'').replace(/\D/g,''))||0;if(n>m)m=n}return 'COT-'+String(m+1).padStart(4,'0')}
-function muNew(){const M=Object.assign({},DEF.mu,cfg.mu||{}),MC=cfg.muComp||DEF.muComp;return{on:false,exig:'Sencillo',gan:MC.Sencillo,color:'',alto:80,det:'',lamN:0,lamP:M.lamP,canM:0,canP:M.canP,bisN:0,bisP:M.bisP,tor:M.tor,acc:0,cor:0,tra:M.tra,mo:M.mo}}
-function muCalc(m){if(!m||!m.on)return{t:0,L:[]};const n=k=>+m[k]||0,L=[['Melamina ('+nf(n('lamN'),1)+' láminas × '+$f(n('lamP'))+')',n('lamN')*n('lamP')],['Madecanto ('+nf(n('canM'),1)+' m × '+$f(n('canP'))+')',n('canM')*n('canP')],['Bisagras ('+nf(n('bisN'),0)+' × '+$f(n('bisP'))+')',n('bisN')*n('bisP')],['Tornillos',n('tor')],['Otros accesorios',n('acc')],['Corte de melamina',n('cor')],['Transporte de madera',n('tra')],['Mano de obra del mueble',n('mo')]];return{t:L.reduce((a,x)=>a+x[1],0),L}}
-function normQ(o){if(!o.mu)o.mu=muNew();if(o.mu.gan==null){o.mu.gan=+o.gan||0;o.mu.exig='Personalizado'}if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
-function normCfg(c){c.muComp=Object.assign({},DEF.muComp,c.muComp||{});c.biz=Object.assign({},DEF.biz,c.biz||{});if(c.silP==null&&c.sil!=null){c.silP=+c.sil;c.silN=1}return c}
+function muNew(){const M=Object.assign({},DEF.mu,cfg.mu||{}),MC=cfg.muComp||DEF.muComp,MM=cfg.muMo||DEF.muMo;return{on:false,exig:'Sencillo',gan:MC.Sencillo,moPct:MM.Sencillo,color:'',alto:80,det:'',lamN:0,lamP:M.lamP,canM:0,canP:M.canP,bisN:0,bisP:M.bisP,tor:M.tor,acc:0,cor:0,tra:M.tra,mo:0}}
+function muCalc(m){if(!m||!m.on)return{t:0,L:[],mat:0,mo:0};const n=k=>+m[k]||0;
+ const mat=[['Melamina ('+nf(n('lamN'),1)+' láminas × '+$f(n('lamP'))+')',n('lamN')*n('lamP')],['Madecanto ('+nf(n('canM'),1)+' m × '+$f(n('canP'))+')',n('canM')*n('canP')],['Bisagras ('+nf(n('bisN'),0)+' × '+$f(n('bisP'))+')',n('bisN')*n('bisP')],['Tornillos',n('tor')],['Otros accesorios',n('acc')]];
+ const sm=mat.reduce((a,x)=>a+x[1],0),auto=m.moPct!==''&&m.moPct!=null,mo=auto?Math.round(sm*n('moPct')/100):n('mo');
+ const L=[...mat,['Corte de melamina',n('cor')],['Transporte de madera',n('tra')],[auto?'Mano de obra ('+nf(n('moPct'),1)+'% de '+$f(sm)+' en materiales)':'Mano de obra (valor fijo)',mo]];
+ return{t:L.reduce((a,x)=>a+x[1],0),L,mat:sm,mo}}
+function normQ(o){if(!o.mu)o.mu=muNew();if(o.mu.gan==null){o.mu.gan=+o.gan||0;o.mu.exig='Personalizado'}if(o.mu.moPct===undefined)o.mu.moPct='';if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
+function normCfg(c){c.muComp=Object.assign({},DEF.muComp,c.muComp||{});c.muMo=Object.assign({},DEF.muMo,c.muMo||{});c.biz=Object.assign({},DEF.biz,c.biz||{});if(c.silP==null&&c.sil!=null){c.silP=+c.sil;c.silN=1}return c}
 function blank(){return {mu:muNew(),id:null,numero:mode==='cloud'?'':nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
 function gen(){const n=+q.n||1,e=+q.e,L=+q.L,A=+q.A,P=+q.P,lp=q.desc?Math.round((P-2*e/10)*10)/10:P;
  q.piezas=[{d:'Frente y fondo',c:2*n,l:L,a:A,e},{d:'Laterales',c:2*n,l:lp,a:A,e},{d:'Base',c:n,l:L,a:P,e}];
@@ -31,7 +35,7 @@ function get(k){return k.split('.').reduce((o,p)=>o?.[p],q)}
 function set(k,v){const ps=k.split('.');let o=q;while(ps.length>1)o=o[ps.shift()];o[ps[0]]=v}
 function fillE(sel,val){sel.innerHTML=q.precios.map(x=>`<option value="${+x.e}"${+x.e===+val?' selected':''}>${+x.e} mm</option>`).join('')+(q.precios.some(x=>+x.e===+val)?'':`<option value="${+val}" selected>${+val} mm (sin precio)</option>`)}
 function fillC(){const C=cfg.comp||DEF.comp;$('#selC').innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (${nf(C[k],1)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';$('#selC').value=C[q.comp]!=null?q.comp:'Personalizado'}
-function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (${nf(C[k],1)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado'}
+function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;const MM=cfg.muMo||DEF.muMo;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (obra ${nf(MM[k],0)}% · ganancia ${nf(C[k],0)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado'}
 function bind(){fillC();fillMu();for(const el of $$('#v-cot [data-k]')){const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.id!=='selE'&&el.id!=='selC'&&el.id!=='selMu')el.value=v??''}fillE($('#selE'),q.e)}
 function drawPz(){$('#pz').innerHTML=q.piezas.map((r,i)=>`<tr data-r="${i}"><td data-l="Pieza"><input data-f="d" value="${esc(r.d)}"></td><td data-l="Cant." class="r"><input data-f="c" type="number" inputmode="numeric" value="${esc(r.c)}" style="text-align:right"></td><td data-l="Largo cm" class="r"><input data-f="l" type="number" inputmode="decimal" step="0.1" value="${esc(r.l)}" style="text-align:right"></td><td data-l="Alto cm" class="r"><input data-f="a" type="number" inputmode="decimal" step="0.1" value="${esc(r.a)}" style="text-align:right"></td><td data-l="Espesor"><select data-f="e"></select></td><td data-l="Área m²" class="r num" data-o="m2"></td><td data-l="Valor" class="r num" data-o="v"></td><td><button class="x" data-del="${i}" aria-label="Quitar pieza">×</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sin piezas. Agrega una o vuelve a generar desde las medidas.</td></tr>';
  $$('#pz select').forEach((s,i)=>fillE(s,q.piezas[i].e))}
@@ -58,7 +62,7 @@ function upd(){const c=calc();
  $('#sum').innerHTML=L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr class="t"><td>TOTAL</td><td class="r num">${$f(c.total)}</td></tr>`+(c.miss?'<tr><td colspan="2" class="warn">Hay piezas con un espesor sin precio. Agrégalo en «Precios y datos».</td></tr>':'');
  $('#sug').textContent='Espesor sugerido para '+nf(q.A,1)+' cm de alto: '+sug(+q.A)+' mm (guía orientativa; confirma con tu vidriero según el largo y el uso).';
  const on=!!q.mu?.on;$('#muBody').hidden=!on;
- if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr>`;$('#muWarn').textContent=(+q.mu.lamP>0?'':'Falta el precio por lámina de melamina. ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')}
+ if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr>`;$('#muWarn').textContent=((+q.mu.lamP>0?'':'Falta el precio por lámina de melamina. ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
  tank();dirty()}
 function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
 function full(){bind();drawPz();upd()}
@@ -70,7 +74,7 @@ $('#v-cot').addEventListener('input',ev=>{const el=ev.target;
   if(k==='comp'&&C[v]!=null){q.gan=C[v];$('[data-k=gan]').value=q.gan}
   if(k==='gan'){const m=Object.keys(C).find(x=>+C[x]===+v);q.comp=m||'Personalizado';$('#selC').value=q.comp}
   const MC=cfg.muComp||DEF.muComp;
-  if(k==='mu.exig'&&MC[v]!=null){q.mu.gan=MC[v];$('[data-k="mu.gan"]').value=q.mu.gan}
+  if(k==='mu.exig'&&MC[v]!=null){const MM=cfg.muMo||DEF.muMo;q.mu.gan=MC[v];$('[data-k="mu.gan"]').value=q.mu.gan;if(MM[v]!=null){q.mu.moPct=MM[v];$('[data-k="mu.moPct"]').value=q.mu.moPct}}
   if(k==='mu.gan'){const m=Object.keys(MC).find(x=>+MC[x]===+v);q.mu.exig=m||'Personalizado';$('#selMu').value=q.mu.exig}
   if(regenKeys.includes(k)){if(!q.man){gen();drawPz()}else if(k==='e'){q.piezas.forEach(r=>r.e=v);drawPz()}}
   upd();return}
@@ -207,24 +211,25 @@ $('#rs').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)retur
 
 /* ---------- configuración ---------- */
 const DF=[['corte','Corte brillante ($/m lineal)'],['iva','IVA vidrio (%)'],['silN','Siliconas por acuario (cantidad)'],['silP','Precio por silicona ($)'],['tra','Transporte ($)'],['ref','Refuerzos ($)'],['arm','Armado y pegado ($)'],['val','Validez (días)']];
-const MF=[['lamP','Precio por lámina de melamina ($)'],['canP','Precio madecanto por metro ($)'],['bisP','Precio por bisagra ($)'],['tor','Tornillos por mueble ($)'],['tra','Transporte de madera ($)'],['mo','Mano de obra del mueble ($)']];
+const MF=[['lamP','Precio por lámina de melamina ($)'],['canP','Precio madecanto por metro ($)'],['bisP','Precio por bisagra ($)'],['tor','Tornillos por mueble ($)'],['tra','Transporte de madera ($)']];
 const BZ=[['nit','NIT'],['tel','Teléfono / WhatsApp'],['correo','Correo'],['dir','Dirección / ciudad'],['redes','Instagram o página web'],['resp','Nombre de quien firma la cotización'],['cond','Condiciones (pago, entrega, garantía)']];
 function drawCfg(){$('#pr').innerHTML=cfg.precios.map((x,i)=>`<tr><td><input type="number" inputmode="decimal" data-pe="${i}" value="${esc(x.e)}"></td><td><input type="number" inputmode="numeric" step="1000" data-pp="${i}" value="${esc(x.p)}"></td><td><button class="x" data-pd="${i}" aria-label="Quitar espesor">×</button></td></tr>`).join('');
  $('#defs').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" data-df="${k}" value="${esc(cfg[k])}"></label>`).join('');
  const C=cfg.comp=cfg.comp||clone(DEF.comp);$('#defs').insertAdjacentHTML('beforeend',Object.keys(C).map(k=>`<label>Ganancia acuario ${esc(k.toLowerCase())} (%)<input type="number" data-cp="${esc(k)}" value="${esc(C[k])}"></label>`).join(''));
  cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});$('#muDefs').innerHTML=MF.map(([k,l])=>`<label>${l}<input type="number" data-mf="${k}" value="${esc(cfg.mu[k])}"></label>`).join('');
  cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});$('#muDefs').insertAdjacentHTML('beforeend',Object.keys(cfg.muComp).map(k=>`<label>Ganancia mueble ${esc(k.toLowerCase())} (%)<input type="number" data-mc="${esc(k)}" value="${esc(cfg.muComp[k])}"></label>`).join(''));
+ cfg.muMo=Object.assign({},DEF.muMo,cfg.muMo||{});$('#muDefs').insertAdjacentHTML('beforeend',Object.keys(cfg.muMo).map(k=>`<label>Mano de obra mueble ${esc(k.toLowerCase())} (% de materiales)<input type="number" data-mm="${esc(k)}" value="${esc(cfg.muMo[k])}"></label>`).join(''));
  $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('');
  const ro=!isAdmin();for(const el of $$('#v-cfg input,#v-cfg button,#v-cfg select'))if(!el.closest('#cCuenta,#cEquipo'))el.disabled=ro;
  $('#soloAdm').hidden=!ro;$('#cCuenta').hidden=mode!=='cloud';$('#cEquipo').hidden=mode!=='cloud'||ro;if(mode==='cloud'){$('#cuentaTxt').textContent=(yo?.nombre?yo.nombre+' · ':'')+(yo?.email||'')+' · '+(rol==='admin'?'Administrador':'Colaborador');if(!ro)Nube.equipo().catch(()=>{})}}
 $('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(!isAdmin()||t.closest('#cCuenta,#cEquipo'))return;
- if(d.pe!=null)cfg.precios[+d.pe].e=+t.value;if(d.pp!=null)cfg.precios[+d.pp].p=+t.value;if(d.df)cfg[d.df]=+t.value;if(d.mf){cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});cfg.mu[d.mf]=+t.value}if(d.cp){cfg.comp[d.cp]=+t.value;cfg.gan=cfg.comp.Sencillo}if(d.mc){cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});cfg.muComp[d.mc]=+t.value}if(d.bz){cfg.biz=cfg.biz||{};cfg.biz[d.bz]=t.value}$('#cfgMsg').textContent='Guardando…';clearTimeout(saveCfg.t);saveCfg.t=setTimeout(()=>saveCfg(false),700)});
+ if(d.pe!=null)cfg.precios[+d.pe].e=+t.value;if(d.pp!=null)cfg.precios[+d.pp].p=+t.value;if(d.df)cfg[d.df]=+t.value;if(d.mf){cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});cfg.mu[d.mf]=+t.value}if(d.cp){cfg.comp[d.cp]=+t.value;cfg.gan=cfg.comp.Sencillo}if(d.mc){cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});cfg.muComp[d.mc]=+t.value}if(d.mm){cfg.muMo=Object.assign({},DEF.muMo,cfg.muMo||{});cfg.muMo[d.mm]=+t.value}if(d.bz){cfg.biz=cfg.biz||{};cfg.biz[d.bz]=t.value}$('#cfgMsg').textContent='Guardando…';clearTimeout(saveCfg.t);saveCfg.t=setTimeout(()=>saveCfg(false),700)});
 $('#pr').addEventListener('click',ev=>{const b=ev.target.closest('[data-pd]');if(b){cfg.precios.splice(+b.dataset.pd,1);drawCfg();saveCfg(false)}});
 $('#addE').onclick=()=>{cfg.precios.push({e:12,p:0});drawCfg()};
 /* aplica precios y ganancias a la cotización abierta; una cotización nueva toma también los demás valores */
 function applyCfg(){const C=cfg.comp||DEF.comp;q.precios=clone(cfg.precios.filter(x=>x.e>0));
  if(C[q.comp]!=null)q.gan=C[q.comp];
- const MC=cfg.muComp||DEF.muComp;if(q.mu&&MC[q.mu.exig]!=null)q.mu.gan=MC[q.mu.exig];
+ const MC=cfg.muComp||DEF.muComp,MM=cfg.muMo||DEF.muMo;if(q.mu&&MC[q.mu.exig]!=null){q.mu.gan=MC[q.mu.exig];if(q.mu.moPct!==''&&MM[q.mu.exig]!=null)q.mu.moPct=MM[q.mu.exig]}
  if(!q.id)for(const k of ['corte','iva','tra','ref','arm','val','silN','silP'])if(prevCfg&&+q[k]===+prevCfg[k])q[k]=cfg[k];
  if(!q.id&&q.mu&&prevCfg){const P=Object.assign({},DEF.mu,prevCfg.mu||{}),N=Object.assign({},DEF.mu,cfg.mu||{});for(const k in N)if(+q.mu[k]===+P[k])q.mu[k]=N[k]}
  prevCfg=clone(cfg);
