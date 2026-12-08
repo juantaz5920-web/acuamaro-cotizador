@@ -4,6 +4,6 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) await caches.delete(k);
     await self.registration.unregister();
-    for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate('https://cotizador.acuamaro.co/app/');
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate('https://cotizador.acuamaro.co/');
   })());
 });
