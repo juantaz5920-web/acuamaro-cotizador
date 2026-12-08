@@ -67,7 +67,7 @@ Es una aplicación web estática (un solo `index.html`, sin compilación):
 Todo está en la carpeta `docs/`:
 
 - `docs/config.js` — datos de conexión a Supabase.
-- `docs/lib/supabase.js` — librería oficial de Supabase (v2.45.4).
+- `docs/lib/supabase.js` — librería oficial de Supabase (v2.119.2).
 - `supabase/esquema.sql` — tablas y reglas de acceso de la base de datos.
 
 - `docs/index.html` — la aplicación completa.
