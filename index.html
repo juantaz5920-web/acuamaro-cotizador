@@ -102,7 +102,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   <div class="mini" id="mini"></div>
   <div class="gp">
    <label>Complejidad del acuario<select data-k="comp" id="selC"></select></label>
-   <label>Ganancia (%)<input data-k="gan" type="number" inputmode="decimal" step="1" min="0"></label>
+   <label>Ganancia acuario (%)<input data-k="gan" type="number" inputmode="decimal" step="1" min="0"></label>
   </div>
   <div class="dirty" id="dirty"></div>
   <div class="btns">
@@ -151,7 +151,7 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
  <table class="sum" style="margin-top:14px"><tbody id="sum"></tbody></table>
 </section>
 
-<style>.mu h3{font-size:15px;margin:16px 0 8px;color:var(--mut);font-weight:600}.musub{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid var(--ink);margin-top:14px;padding-top:8px}</style>
+<style>details.adj{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}details.adj summary{cursor:pointer;font-weight:600;min-height:30px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}details.adj[open] summary{margin-bottom:6px}.mu h3{font-size:15px;margin:16px 0 8px;color:var(--mut);font-weight:600}.musub{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid var(--ink);margin-top:14px;padding-top:8px}</style>
 <section class="card mu"><h2>Mueble en madera</h2>
  <label class="chk" style="margin-top:0"><input type="checkbox" data-k="mu.on"> El cliente quiere el acuario con mueble en madera</label>
  <div id="muBody">
@@ -163,27 +163,29 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
   </div>
   <h3>Materiales (uso interno, no salen en el PDF del cliente)</h3>
   <div class="f">
-   <label>Láminas de melamina (cantidad)<input data-k="mu.lamN" type="number" inputmode="decimal" step="0.5" min="0"></label>
-   <label>Precio por lámina ($)<input data-k="mu.lamP" type="number" inputmode="numeric" step="1000"></label>
+   <label>Láminas de melamina<input data-k="mu.lamN" type="number" inputmode="decimal" step="0.5" min="0"></label>
    <label>Madecanto (metros)<input data-k="mu.canM" type="number" inputmode="decimal" step="1" min="0"></label>
-   <label>Precio madecanto por metro ($)<input data-k="mu.canP" type="number" inputmode="numeric" step="100"></label>
-   <label>Bisagras (cantidad)<input data-k="mu.bisN" type="number" inputmode="numeric" step="1" min="0"></label>
-   <label>Precio por bisagra ($)<input data-k="mu.bisP" type="number" inputmode="numeric" step="500"></label>
-  </div>
-  <h3>Accesorios, corte y transporte (uso interno)</h3>
-  <div class="f">
-   <label>Tornillos ($)<input data-k="mu.tor" type="number" inputmode="numeric" step="500"></label>
-   <label>Otros accesorios: manijas, rieles, patas ($)<input data-k="mu.acc" type="number" inputmode="numeric" step="1000"></label>
+   <label>Bisagras<input data-k="mu.bisN" type="number" inputmode="numeric" step="1" min="0"></label>
+   <label>Manijas, rieles, patas ($)<input data-k="mu.acc" type="number" inputmode="numeric" step="1000"></label>
    <label>Corte de melamina ($)<input data-k="mu.cor" type="number" inputmode="numeric" step="1000"></label>
-   <label>Transporte de madera ($)<input data-k="mu.tra" type="number" inputmode="numeric" step="1000"></label>
   </div>
-  <h3>Mano de obra y ganancia del mueble (uso interno)</h3>
+  <details class="adj"><summary>Precios unitarios <span class="hint">(vienen de «Precios y datos»)</span></summary>
   <div class="f">
-   <label style="grid-column:1/-1">Exigencia del mueble<select data-k="mu.exig" id="selMu"></select></label>
+   <label>Precio por lámina ($)<input data-k="mu.lamP" type="number" inputmode="numeric" step="1000"></label>
+   <label>Madecanto por metro ($)<input data-k="mu.canP" type="number" inputmode="numeric" step="100"></label>
+   <label>Precio por bisagra ($)<input data-k="mu.bisP" type="number" inputmode="numeric" step="500"></label>
+   <label>Tornillos ($)<input data-k="mu.tor" type="number" inputmode="numeric" step="500"></label>
+   <label>Transporte de madera ($)<input data-k="mu.tra" type="number" inputmode="numeric" step="1000"></label>
+  </div></details>
+  <h3>Exigencia del mueble</h3>
+  <label><select data-k="mu.exig" id="selMu" aria-label="Exigencia del mueble"></select></label>
+  <p class="hint" style="margin:6px 0 0">Sencillo: caja con puertas · Medio: cajones, divisiones o espacio para filtro · Exigente: diseño especial o muchos cortes.</p>
+  <details class="adj"><summary id="muPct">Mano de obra y ganancia</summary>
+  <div class="f">
    <label>Mano de obra (% de los materiales)<input data-k="mu.moPct" type="number" inputmode="decimal" step="1" min="0" placeholder="Valor fijo anterior"></label>
    <label>Ganancia del mueble (%)<input data-k="mu.gan" type="number" inputmode="decimal" step="1" min="0"></label>
   </div>
-  <p class="hint" style="margin-top:4px">La mano de obra se calcula sola sobre los materiales (melamina, madecanto, bisagras, tornillos y accesorios). Sencillo: caja con puertas. Medio: cajones, divisiones o espacio para filtro. Exigente: diseño especial, muchos cortes o acabados. Los porcentajes de cada nivel se cambian en «Precios y datos».</p>
+  <p class="hint" style="margin-top:4px">La mano de obra se calcula sobre melamina, madecanto, bisagras, tornillos y accesorios.</p></details>
   <table class="sum" style="margin-top:12px"><tbody id="muSum"></tbody></table>
   <p class="warn" id="muWarn"></p>
  </div>
@@ -216,7 +218,7 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
   </div>
   <table class="lt stack"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Contacto</th><th>Medidas</th><th class="r">Total</th><th>Estado</th><th></th></tr></thead><tbody id="lt"></tbody></table>
   <div class="tbar"><button class="bs" id="csv">Descargar bitácora (CSV)</button><button class="bs" id="bk">Copia de seguridad</button><label class="bs" style="display:inline-flex;align-items:center;cursor:pointer;color:var(--ink)">Restaurar copia<input type="file" id="rs" accept="application/json,.json" hidden></label></div>
-  <p class="hint">Las cotizaciones se guardan en este dispositivo. Haz una copia de seguridad de vez en cuando y restáurala para pasar tus datos al celular o a otro computador.</p>
+  <p class="hint" id="logHint">Las cotizaciones se guardan en este dispositivo. Haz una copia de seguridad de vez en cuando y restáurala para pasar tus datos al celular o a otro computador.</p>
  </section>
 </main>
 
@@ -250,6 +252,8 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
  </section>
  <section class="card"><h2>Precios del mueble en madera</h2>
   <div class="f" id="muDefs"></div>
+  <h3 style="font-size:16px;margin:18px 0 8px">Mano de obra y ganancia según la exigencia</h3>
+  <table class="sum"><thead><tr><th>Exigencia</th><th class="r">Mano de obra<br>(% materiales)</th><th class="r">Ganancia (%)</th></tr></thead><tbody id="muEx"></tbody></table>
  </section>
  <section class="card"><h2>Datos del negocio para el PDF</h2>
   <div class="f" id="biz"></div>
@@ -292,5 +296,5 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body></html>

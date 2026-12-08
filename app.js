@@ -28,14 +28,14 @@ function calc(){let vid=0,area=0,ml=0,miss=false;
  const corte=ml*(+q.corte||0),subV=vid+corte,iva=q.ivaOn?subV*(+q.iva||0)/100:0,totV=subV+iva,ext=(+q.silN||0)*(+q.silP||0)+(+q.tra||0)+(+q.ref||0)+(+q.otr||0)+(+q.arm||0),mu=muCalc(q.mu),costo=totV+ext+mu.t;
  const costoAc=totV+ext,ganMu=mu.t*(+(q.mu&&q.mu.gan)||0)/100;mu.gan=ganMu;mu.venta=mu.t+ganMu;
  let total=costoAc*(1+(+q.gan||0)/100)+mu.venta;if(q.red)total=Math.ceil(total/1000)*1000;
- return{rows,vid,area,ml,corte,subV,iva,totV,ext,mu,costo,costoAc,gan:total-costo,ganAc:total-costo-ganMu,ganMu,total,miss}}
+ return{rows,vid,area,ml,corte,subV,iva,totV,ext,mu,costo,costoAc,gan:total-costo,ganAc:total-costo-ganMu,ganMu,precioAc:total-mu.venta,total,miss}}
 
 /* ---------- render ---------- */
 function get(k){return k.split('.').reduce((o,p)=>o?.[p],q)}
 function set(k,v){const ps=k.split('.');let o=q;while(ps.length>1)o=o[ps.shift()];o[ps[0]]=v}
 function fillE(sel,val){sel.innerHTML=q.precios.map(x=>`<option value="${+x.e}"${+x.e===+val?' selected':''}>${+x.e} mm</option>`).join('')+(q.precios.some(x=>+x.e===+val)?'':`<option value="${+val}" selected>${+val} mm (sin precio)</option>`)}
 function fillC(){const C=cfg.comp||DEF.comp;$('#selC').innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (${nf(C[k],1)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';$('#selC').value=C[q.comp]!=null?q.comp:'Personalizado'}
-function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;const MM=cfg.muMo||DEF.muMo;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (obra ${nf(MM[k],0)}% · ganancia ${nf(C[k],0)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado'}
+function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado'}
 function bind(){fillC();fillMu();for(const el of $$('#v-cot [data-k]')){const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.id!=='selE'&&el.id!=='selC'&&el.id!=='selMu')el.value=v??''}fillE($('#selE'),q.e)}
 function drawPz(){$('#pz').innerHTML=q.piezas.map((r,i)=>`<tr data-r="${i}"><td data-l="Pieza"><input data-f="d" value="${esc(r.d)}"></td><td data-l="Cant." class="r"><input data-f="c" type="number" inputmode="numeric" value="${esc(r.c)}" style="text-align:right"></td><td data-l="Largo cm" class="r"><input data-f="l" type="number" inputmode="decimal" step="0.1" value="${esc(r.l)}" style="text-align:right"></td><td data-l="Alto cm" class="r"><input data-f="a" type="number" inputmode="decimal" step="0.1" value="${esc(r.a)}" style="text-align:right"></td><td data-l="Espesor"><select data-f="e"></select></td><td data-l="Área m²" class="r num" data-o="m2"></td><td data-l="Valor" class="r num" data-o="v"></td><td><button class="x" data-del="${i}" aria-label="Quitar pieza">×</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sin piezas. Agrega una o vuelve a generar desde las medidas.</td></tr>';
  $$('#pz select').forEach((s,i)=>fillE(s,q.piezas[i].e))}
@@ -54,15 +54,22 @@ function tank(){const L=Math.max(+q.L||1,1),A=Math.max(+q.A||1,1),P=Math.max(+q.
  <text x="${x0+w/2}" y="${fy+h+18}" fill="#fff" font-size="13" text-anchor="middle">${nf(L,1)} cm largo</text>
  <text x="${x0-8}" y="${fy+h/2}" fill="#fff" font-size="13" text-anchor="end">${nf(A,1)}</text><text x="${x0-8}" y="${fy+h/2+15}" fill="#9fdbe2" font-size="11" text-anchor="end">alto</text>
  <text x="${x0+w+dx/2+10}" y="${fy+h-dy/2+16}" fill="#fff" font-size="13">${nf(P,1)} prof.</text>`}
+function filasAc(c,pdf){const x=[['Siliconas ('+nf(q.silN,0)+' × '+$f(q.silP)+')',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0]].filter(r=>r[1]);
+ return[['Vidrio templado ('+nf(c.area,3)+(pdf?' m2)':' m²)'),c.vid],['Corte brillante ('+nf(c.ml,2)+' m × '+$f(q.corte)+')',c.corte],...(c.iva?[['IVA vidrio '+nf(q.iva,1)+'%',c.iva]]:[]),...x]}
 function upd(){const c=calc();
  $$('#pz tr[data-r]').forEach((tr,i)=>{tr.querySelector('[data-o=m2]').textContent=nf(c.rows[i].m2,3);tr.querySelector('[data-o=v]').textContent=pM2(q.piezas[i].e)==null?'sin precio':$f(c.rows[i].v)});
  $('#tot').textContent=$f(c.total);
- $('#mini').innerHTML=`<span>Vidrio</span><span class="num">${nf(c.area,2)} m²</span><span>Corte brillante</span><span class="num">${nf(c.ml,2)} m lineales</span><span>Costo</span><span class="num">${$f(c.costo)}</span><span>Ganancia</span><span class="num">${$f(c.gan)}</span>`;
- const L=[['Vidrio templado ('+nf(c.area,3)+' m²)',c.vid],['Corte brillante ('+nf(c.ml,2)+' m × '+$f(q.corte)+')',c.corte],['Subtotal vidrios',c.subV],[q.ivaOn?'IVA '+nf(q.iva,1)+'%':'IVA (no se cobra)',c.iva],['Total vidrios',c.totV],['Siliconas ('+nf(q.silN,0)+' × '+$f(q.silP)+')',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0],...(q.mu?.on?[['Mueble en madera (costo)',c.mu.t]]:[]),['Subtotal costos',c.costo],['Ganancia acuario '+nf(q.gan,1)+'% · '+(q.comp||'Personalizado')+(q.red?' (con redondeo)':''),c.ganAc],...(q.mu?.on?[['Ganancia mueble '+nf(q.mu.gan,1)+'% · '+(q.mu.exig||'Personalizado'),c.ganMu]]:[])];
- $('#sum').innerHTML=L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr class="t"><td>TOTAL</td><td class="r num">${$f(c.total)}</td></tr>`+(c.miss?'<tr><td colspan="2" class="warn">Hay piezas con un espesor sin precio. Agrégalo en «Precios y datos».</td></tr>':'');
+ $('#mini').innerHTML=(q.mu?.on?`<span>Acuario</span><span class="num">${$f(c.precioAc)}</span><span>Mueble</span><span class="num">${$f(c.mu.venta)}</span>`:`<span>Vidrio</span><span class="num">${nf(c.area,2)} m²</span>`)+`<span>Costo total</span><span class="num">${$f(c.costo)}</span><span>Ganancia total</span><span class="num">${$f(c.gan)}</span>`;
+ const mOn=!!q.mu?.on,L=filasAc(c);
+ $('#sum').innerHTML=L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')
+  +`<tr><td><b>Costo del acuario</b></td><td class="r num"><b>${$f(c.costoAc)}</b></td></tr><tr><td>Ganancia ${esc(nf(q.gan,1))}% · ${esc(q.comp||'Personalizado')}${q.red?' (con redondeo)':''}</td><td class="r num">${$f(c.ganAc)}</td></tr>`
+  +`<tr class="t"><td>${mOn?'Precio del acuario':'TOTAL'}</td><td class="r num">${$f(mOn?c.precioAc:c.total)}</td></tr>`
+  +(+q.arm?'':'<tr><td colspan="2" class="warn">Armado y pegado está en $0: si es mano de obra tuya o de un tercero, escríbela arriba (el valor por defecto se cambia en «Precios y datos»).</td></tr>')
+  +(c.miss?'<tr><td colspan="2" class="warn">Hay piezas con un espesor sin precio. Agrégalo en «Precios y datos».</td></tr>':'');
  $('#sug').textContent='Espesor sugerido para '+nf(q.A,1)+' cm de alto: '+sug(+q.A)+' mm (guía orientativa; confirma con tu vidriero según el largo y el uso).';
  const on=!!q.mu?.on;$('#muBody').hidden=!on;
- if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr>`;$('#muWarn').textContent=((+q.mu.lamP>0?'':'Falta el precio por lámina de melamina. ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
+ if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr><tr><td>Total de la cotización (acuario ${$f(c.precioAc)} + mueble)</td><td class="r num"><b>${$f(c.total)}</b></td></tr>`;
+  $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
  tank();dirty()}
 function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
 function full(){bind();drawPz();upd()}
@@ -133,7 +140,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
  fs(8.5);tc(MU);if(info)d.text(d.splitTextToSize(info,W-2*M)[0],M,36);
  d.setDrawColor(...AQ);d.setLineWidth(.7);d.line(M,39.5,W-M,39.5);
  // fila de datos
- y=48;const col=[['Fecha de emisión',fd(q.fecha)],['Válida hasta',until],['Atendido por',b.resp||'Acuamaro']];
+ y=48;const col=[['Fecha de emisión',fd(q.fecha)],['Válida hasta',until],['Atendido por',(mode==='cloud'&&yo?nomDe(q._por||yo.email):b.resp)||b.resp||'Acuamaro']];
  col.forEach(([l,v],i)=>{const x=M+i*((W-2*M)/3);fs(8);tc(MU);d.text(l,x,y);fs(10.5,'bold');tc(INK);d.text(String(v),x,y+5.5)});
  // cajas cliente / acuario
  y=60;const bw=(W-2*M-6)/2,bh=31;
@@ -155,7 +162,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
  // incluye + total
  const inc=['Vidrio templado de '+q.e+' mm con corte brillante','Armado y pegado con silicona para acuario'];
  if(+q.ref)inc.push('Refuerzos');if(q.piezas.some(r=>/tapa/i.test(r.d)))inc.push('Tapa de vidrio');if(q.mu?.on)inc.push('Mueble en madera a la medida');if(+q.tra)inc.push('Transporte');
- if(det){const rows=[['Vidrio templado ('+nf(c.area,3)+' m2)',c.vid],['Corte brillante ('+nf(c.ml,2)+' m)',c.corte],['IVA vidrio',c.iva],['Siliconas ('+nf(q.silN,0)+' u.)',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0],...(q.mu?.on?[['Mueble en madera',null],...c.mu.L,['Costo del mueble',c.mu.t]]:[]),['Subtotal costos',c.costo],['Ganancia acuario '+nf(q.gan,1)+'%',c.ganAc],...(q.mu?.on?[['Ganancia mueble '+nf(q.mu.gan,1)+'%',c.ganMu]]:[])];
+ if(det){const rows=[['Acuario',null],...filasAc(c,true),['Costo del acuario',c.costoAc],['Ganancia acuario '+nf(q.gan,1)+'%',c.ganAc],['Precio del acuario',q.mu?.on?c.precioAc:c.total],...(q.mu?.on?[['Mueble en madera',null],...c.mu.L.filter(r=>r[1]),['Costo del mueble',c.mu.t],['Ganancia mueble '+nf(q.mu.gan,1)+'%',c.mu.gan],['Precio del mueble',c.mu.venta]]:[])];
   pg(10);fs(10.5,'bold');tc(T);d.text('Desglose interno de costos',M,y);y+=6;
   for(const[a,v]of rows){pg(6);fs(9.5,v==null?'bold':'normal');tc(INK);d.text(a,M+4,y);if(v!=null)d.text($f(v),W-M,y,{align:'right'});d.setDrawColor(...LN);d.setLineWidth(.2);d.line(M,y+1.8,W-M,y+1.8);y+=5.6}y+=4}
  pg(8+inc.length*5.5);const y0=y;fs(10.5,'bold');tc(T);d.text('El valor incluye',M,y);fs(9.5);tc(INK);
@@ -178,6 +185,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
 
 /* ---------- bitácora ---------- */
 function drawLog(){const s=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
+ $('#logHint').textContent=mode==='cloud'?'La bitácora se guarda en el servidor de Acuamaro y la ve todo el equipo. Descarga una copia de seguridad de vez en cuando.':'Las cotizaciones se guardan en este dispositivo. Haz una copia de seguridad de vez en cuando y restáurala para pasar tus datos al celular o a otro computador.';$('#rs').closest('label').hidden=mode==='cloud'&&!isAdmin();
  const L=[...cots].sort((a,b)=>(b.creado||'').localeCompare(a.creado||'')).filter(c=>(!fe||c.estado===fe)&&(!s||[c.numero,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo].join(' ').toLowerCase().includes(s)));
  const sum=f=>cots.filter(f).reduce((a,c)=>a+(+c.total||0),0),ap=cots.filter(c=>c.estado==='Aprobada');
  $('#figs').innerHTML=`<div class="fg"><b class="num">${cots.length}</b><span>cotizaciones guardadas</span></div><div class="fg"><b class="num">${$f(sum(()=>true))}</b><span>valor total cotizado</span></div><div class="fg"><b class="num">${ap.length}</b><span>aprobadas · ${$f(sum(c=>c.estado==='Aprobada'))}</span></div><div class="fg"><b class="num">${cots.length?Math.round(ap.length/cots.length*100):0}%</b><span>tasa de aprobación</span></div>`;
@@ -217,8 +225,8 @@ function drawCfg(){$('#pr').innerHTML=cfg.precios.map((x,i)=>`<tr><td><input typ
  $('#defs').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" data-df="${k}" value="${esc(cfg[k])}"></label>`).join('');
  const C=cfg.comp=cfg.comp||clone(DEF.comp);$('#defs').insertAdjacentHTML('beforeend',Object.keys(C).map(k=>`<label>Ganancia acuario ${esc(k.toLowerCase())} (%)<input type="number" data-cp="${esc(k)}" value="${esc(C[k])}"></label>`).join(''));
  cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});$('#muDefs').innerHTML=MF.map(([k,l])=>`<label>${l}<input type="number" data-mf="${k}" value="${esc(cfg.mu[k])}"></label>`).join('');
- cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});$('#muDefs').insertAdjacentHTML('beforeend',Object.keys(cfg.muComp).map(k=>`<label>Ganancia mueble ${esc(k.toLowerCase())} (%)<input type="number" data-mc="${esc(k)}" value="${esc(cfg.muComp[k])}"></label>`).join(''));
- cfg.muMo=Object.assign({},DEF.muMo,cfg.muMo||{});$('#muDefs').insertAdjacentHTML('beforeend',Object.keys(cfg.muMo).map(k=>`<label>Mano de obra mueble ${esc(k.toLowerCase())} (% de materiales)<input type="number" data-mm="${esc(k)}" value="${esc(cfg.muMo[k])}"></label>`).join(''));
+ cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});cfg.muMo=Object.assign({},DEF.muMo,cfg.muMo||{});
+ $('#muEx').innerHTML=Object.keys(cfg.muComp).map(k=>`<tr><td>${esc(k)}</td><td><input type="number" inputmode="decimal" data-mm="${esc(k)}" value="${esc(cfg.muMo[k])}" aria-label="Mano de obra ${esc(k)}" style="text-align:right"></td><td><input type="number" inputmode="decimal" data-mc="${esc(k)}" value="${esc(cfg.muComp[k])}" aria-label="Ganancia ${esc(k)}" style="text-align:right"></td></tr>`).join('');
  $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('');
  const ro=!isAdmin();for(const el of $$('#v-cfg input,#v-cfg button,#v-cfg select'))if(!el.closest('#cCuenta,#cEquipo'))el.disabled=ro;
  $('#soloAdm').hidden=!ro;$('#cCuenta').hidden=mode!=='cloud';$('#cEquipo').hidden=mode!=='cloud'||ro;if(mode==='cloud'){$('#cuentaTxt').textContent=(yo?.nombre?yo.nombre+' · ':'')+(yo?.email||'')+' · '+(rol==='admin'?'Administrador':'Colaborador');if(!ro)Nube.equipo().catch(()=>{})}}
