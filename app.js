@@ -35,7 +35,7 @@ function get(k){return k.split('.').reduce((o,p)=>o?.[p],q)}
 function set(k,v){const ps=k.split('.');let o=q;while(ps.length>1)o=o[ps.shift()];o[ps[0]]=v}
 function fillE(sel,val){sel.innerHTML=q.precios.map(x=>`<option value="${+x.e}"${+x.e===+val?' selected':''}>${+x.e} mm</option>`).join('')+(q.precios.some(x=>+x.e===+val)?'':`<option value="${+val}" selected>${+val} mm (sin precio)</option>`)}
 function fillC(){const C=cfg.comp||DEF.comp;$('#selC').innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)} (${nf(C[k],1)}%)</option>`).join('')+'<option value="Personalizado">Personalizado</option>';$('#selC').value=C[q.comp]!=null?q.comp:'Personalizado'}
-function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado'}
+function fillMu(){const C=cfg.muComp||DEF.muComp,s=$('#selMu');if(!s)return;s.innerHTML=Object.keys(C).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')+'<option value="Personalizado">Personalizado</option>';s.value=C[q.mu?.exig]!=null?q.mu.exig:'Personalizado';const s2=$('#selMu2');if(s2){s2.innerHTML=s.innerHTML;s2.value=s.value}}
 function bind(){fillC();fillMu();for(const el of $$('#v-cot [data-k]')){const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else if(el.id!=='selE'&&el.id!=='selC'&&el.id!=='selMu')el.value=v??''}fillE($('#selE'),q.e)}
 function drawPz(){$('#pz').innerHTML=q.piezas.map((r,i)=>`<tr data-r="${i}"><td data-l="Pieza"><input data-f="d" value="${esc(r.d)}"></td><td data-l="Cant." class="r"><input data-f="c" type="number" inputmode="numeric" value="${esc(r.c)}" style="text-align:right"></td><td data-l="Largo cm" class="r"><input data-f="l" type="number" inputmode="decimal" step="0.1" value="${esc(r.l)}" style="text-align:right"></td><td data-l="Alto cm" class="r"><input data-f="a" type="number" inputmode="decimal" step="0.1" value="${esc(r.a)}" style="text-align:right"></td><td data-l="Espesor"><select data-f="e"></select></td><td data-l="Área m²" class="r num" data-o="m2"></td><td data-l="Valor" class="r num" data-o="v"></td><td><button class="x" data-del="${i}" aria-label="Quitar pieza">×</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sin piezas. Agrega una o vuelve a generar desde las medidas.</td></tr>';
  $$('#pz select').forEach((s,i)=>fillE(s,q.piezas[i].e))}
@@ -67,16 +67,19 @@ function upd(){const c=calc();
   +(+q.arm?'':'<tr><td colspan="2" class="warn">Armado y pegado está en $0: si es mano de obra tuya o de un tercero, escríbela arriba (el valor por defecto se cambia en «Precios y datos»).</td></tr>')
   +(c.miss?'<tr><td colspan="2" class="warn">Hay piezas con un espesor sin precio. Agrégalo en «Precios y datos».</td></tr>':'');
  $('#sug').textContent='Espesor sugerido para '+nf(q.A,1)+' cm de alto: '+sug(+q.A)+' mm (guía orientativa; confirma con tu vidriero según el largo y el uso).';
- const on=!!q.mu?.on;$('#muBody').hidden=!on;
+ const on=!!q.mu?.on;$('#muBody').hidden=!on;$('#gpMu').hidden=!on;if(on)$('#selMu2').value=$('#selMu').value;
  if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr><tr><td>Total de la cotización (acuario ${$f(c.precioAc)} + mueble)</td><td class="r num"><b>${$f(c.total)}</b></td></tr>`;
-  $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
+  const t2=$('#muPct2');if(t2)t2.textContent='Mano de obra '+(q.mu.moPct===''?'fija':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' %';
+ $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
  tank();dirty()}
 function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
 function full(){bind();drawPz();upd()}
 
 /* ---------- eventos del cotizador ---------- */
 const regenKeys=['L','A','P','e','n','tapa','desc'];
+$('#selMu2').addEventListener('change',ev=>{const s=$('#selMu');s.value=ev.target.value;s.dispatchEvent(new Event('input',{bubbles:true}))});
 $('#v-cot').addEventListener('input',ev=>{const el=ev.target;
+ if(el.id==='selMu2')return;
  if(el.dataset.k){const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.type==='number'||k==='e'?(el.value===''?'':+el.value):el.value;set(k,v);q._d=true;const C=cfg.comp||DEF.comp;
   if(k==='comp'&&C[v]!=null){q.gan=C[v];$('[data-k=gan]').value=q.gan}
   if(k==='gan'){const m=Object.keys(C).find(x=>+C[x]===+v);q.comp=m||'Personalizado';$('#selC').value=q.comp}

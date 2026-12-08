@@ -101,8 +101,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   <div class="big num" id="tot">$0</div>
   <div class="mini" id="mini"></div>
   <div class="gp">
-   <label>Complejidad del acuario<select data-k="comp" id="selC"></select></label>
+   <label>Exigencia del acuario<select data-k="comp" id="selC"></select></label>
    <label>Ganancia acuario (%)<input data-k="gan" type="number" inputmode="decimal" step="1" min="0"></label>
+  </div>
+  <div class="gp" id="gpMu" hidden>
+   <label>Exigencia del mueble<select id="selMu2"></select></label>
+   <label>Mueble<span id="muPct2" style="display:block;color:#fff;font-size:14px;line-height:1.35;padding-top:8px"></span></label>
   </div>
   <div class="dirty" id="dirty"></div>
   <div class="btns">
@@ -135,7 +139,7 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 </section>
 
 <section class="card"><h2>Costos del acuario armado y pegado</h2>
- <p class="hint" style="margin-top:-6px">La ganancia y la complejidad se ajustan junto al total.</p>
+ <p class="hint" style="margin-top:-6px">La exigencia y la ganancia del acuario se escogen arriba, junto al total.</p>
  <div class="f">
   <label>Corte brillante ($ por metro lineal)<input data-k="corte" type="number" inputmode="numeric" step="100"></label>
   <label>IVA sobre vidrio (%)<input data-k="iva" type="number" inputmode="decimal" step="1"></label>
@@ -296,5 +300,5 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body></html>
