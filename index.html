@@ -535,7 +535,7 @@ const fila=r=>Object.assign({},r.data||{},{id:r.id,numero:r.numero,estado:r.esta
 const okMail=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
 const Tok={get:()=>{try{return localStorage.getItem('acuamaro.sesion')||''}catch(e){return ''}},set:t=>{try{t?localStorage.setItem('acuamaro.sesion',t):localStorage.removeItem('acuamaro.sesion')}catch(e){}}};
 async function api(accion,datos){
- let r;try{r=await fetch('api/',{method:'POST',headers:{'Content-Type':'application/json','X-Sesion':Tok.get()},body:JSON.stringify(Object.assign({accion},datos||{})),cache:'no-store'})}
+ let r;try{r=await fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Sesion':Tok.get()},body:JSON.stringify(Object.assign({accion},datos||{})),cache:'no-store'})}
  catch(e){const x=new Error('Sin conexión a internet.');x.red=true;throw x}
  let j=null;try{j=await r.json()}catch(e){}
  if(!j){const x=new Error(r.ok?'Respuesta inválida del servidor.':'El servidor no respondió ('+r.status+').');x.red=!r.ok&&r.status>=500;x.status=r.status;throw x}

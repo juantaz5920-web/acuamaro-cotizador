@@ -1,6 +1,6 @@
 // Acuamaro Cotizador: funciona sin conexión.
 // Al publicar cambios, sube el número de VERSION para que los celulares descarguen la versión nueva.
-const VERSION = 'acuamaro-v6';
+const VERSION = 'acuamaro-v7';
 const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
