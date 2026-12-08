@@ -150,6 +150,7 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
   <label>Otros ($)<input data-k="otr" type="number" inputmode="numeric" step="1000"></label>
   <label>Armado y pegado ($)<input data-k="arm" type="number" inputmode="numeric" step="1000"></label>
  </div>
+ <label class="chk"><input type="checkbox" data-k="traOn"> Incluir transporte (si lo quitas, el PDF dice que el cliente recoge el acuario)</label>
  <label class="chk"><input type="checkbox" data-k="ivaOn"> Cobrar IVA del vidrio</label>
  <label class="chk"><input type="checkbox" data-k="red"> Redondear el total a los $1.000 de arriba</label>
  <table class="sum" style="margin-top:14px"><tbody id="sum"></tbody></table>
@@ -300,5 +301,5 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body></html>

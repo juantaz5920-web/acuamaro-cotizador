@@ -16,16 +16,16 @@ function muCalc(m){if(!m||!m.on)return{t:0,L:[],mat:0,mo:0};const n=k=>+m[k]||0;
  const sm=mat.reduce((a,x)=>a+x[1],0),auto=m.moPct!==''&&m.moPct!=null,mo=auto?Math.round(sm*n('moPct')/100):n('mo');
  const L=[...mat,['Corte de melamina',n('cor')],['Transporte de madera',n('tra')],[auto?'Mano de obra ('+nf(n('moPct'),1)+'% de '+$f(sm)+' en materiales)':'Mano de obra (valor fijo)',mo]];
  return{t:L.reduce((a,x)=>a+x[1],0),L,mat:sm,mo}}
-function normQ(o){if(!o.mu)o.mu=muNew();if(o.mu.gan==null){o.mu.gan=+o.gan||0;o.mu.exig='Personalizado'}if(o.mu.moPct===undefined)o.mu.moPct='';if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
+function normQ(o){if(!o.mu)o.mu=muNew();if(o.traOn==null)o.traOn=true;if(o.mu.gan==null){o.mu.gan=+o.gan||0;o.mu.exig='Personalizado'}if(o.mu.moPct===undefined)o.mu.moPct='';if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
 function normCfg(c){c.muComp=Object.assign({},DEF.muComp,c.muComp||{});c.muMo=Object.assign({},DEF.muMo,c.muMo||{});c.biz=Object.assign({},DEF.biz,c.biz||{});if(c.silP==null&&c.sil!=null){c.silP=+c.sil;c.silN=1}return c}
-function blank(){return {mu:muNew(),id:null,numero:mode==='cloud'?'':nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
+function blank(){return {mu:muNew(),id:null,numero:mode==='cloud'?'':nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,traOn:true,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
 function gen(){const n=+q.n||1,e=+q.e,L=+q.L,A=+q.A,P=+q.P,lp=q.desc?Math.round((P-2*e/10)*10)/10:P;
  q.piezas=[{d:'Frente y fondo',c:2*n,l:L,a:A,e},{d:'Laterales',c:2*n,l:lp,a:A,e},{d:'Base',c:n,l:L,a:P,e}];
  if(q.tapa)q.piezas.push({d:'Tapa',c:n,l:L,a:P,e});q.man=false}
 const pM2=e=>(q.precios.find(x=>+x.e===+e)||{}).p;
 function calc(){let vid=0,area=0,ml=0,miss=false;
  const rows=q.piezas.map(r=>{const m2=(+r.c||0)*(+r.l||0)*(+r.a||0)/10000,p=pM2(r.e);if(p==null)miss=true;const v=m2*(p||0);vid+=v;area+=m2;ml+=(+r.c||0)*2*((+r.l||0)+(+r.a||0))/100;return{m2,v}});
- const corte=ml*(+q.corte||0),subV=vid+corte,iva=q.ivaOn?subV*(+q.iva||0)/100:0,totV=subV+iva,ext=(+q.silN||0)*(+q.silP||0)+(+q.tra||0)+(+q.ref||0)+(+q.otr||0)+(+q.arm||0),mu=muCalc(q.mu),costo=totV+ext+mu.t;
+ const corte=ml*(+q.corte||0),subV=vid+corte,iva=q.ivaOn?subV*(+q.iva||0)/100:0,totV=subV+iva,ext=(+q.silN||0)*(+q.silP||0)+(q.traOn!==false?+q.tra||0:0)+(+q.ref||0)+(+q.otr||0)+(+q.arm||0),mu=muCalc(q.mu),costo=totV+ext+mu.t;
  const costoAc=totV+ext,ganMu=mu.t*(+(q.mu&&q.mu.gan)||0)/100;mu.gan=ganMu;mu.venta=mu.t+ganMu;
  let total=costoAc*(1+(+q.gan||0)/100)+mu.venta;if(q.red)total=Math.ceil(total/1000)*1000;
  return{rows,vid,area,ml,corte,subV,iva,totV,ext,mu,costo,costoAc,gan:total-costo,ganAc:total-costo-ganMu,ganMu,precioAc:total-mu.venta,total,miss}}
@@ -54,7 +54,7 @@ function tank(){const L=Math.max(+q.L||1,1),A=Math.max(+q.A||1,1),P=Math.max(+q.
  <text x="${x0+w/2}" y="${fy+h+18}" fill="#fff" font-size="13" text-anchor="middle">${nf(L,1)} cm largo</text>
  <text x="${x0-8}" y="${fy+h/2}" fill="#fff" font-size="13" text-anchor="end">${nf(A,1)}</text><text x="${x0-8}" y="${fy+h/2+15}" fill="#9fdbe2" font-size="11" text-anchor="end">alto</text>
  <text x="${x0+w+dx/2+10}" y="${fy+h-dy/2+16}" fill="#fff" font-size="13">${nf(P,1)} prof.</text>`}
-function filasAc(c,pdf){const x=[['Siliconas ('+nf(q.silN,0)+' × '+$f(q.silP)+')',(+q.silN||0)*(+q.silP||0)],['Transporte',+q.tra||0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0]].filter(r=>r[1]);
+function filasAc(c,pdf){const x=[['Siliconas ('+nf(q.silN,0)+' × '+$f(q.silP)+')',(+q.silN||0)*(+q.silP||0)],['Transporte',q.traOn!==false?+q.tra||0:0],['Refuerzos',+q.ref||0],['Otros',+q.otr||0],['Armado y pegado',+q.arm||0]].filter(r=>r[1]);
  return[['Vidrio templado ('+nf(c.area,3)+(pdf?' m2)':' m²)'),c.vid],['Corte brillante ('+nf(c.ml,2)+' m × '+$f(q.corte)+')',c.corte],...(c.iva?[['IVA vidrio '+nf(q.iva,1)+'%',c.iva]]:[]),...x]}
 function upd(){const c=calc();
  $$('#pz tr[data-r]').forEach((tr,i)=>{tr.querySelector('[data-o=m2]').textContent=nf(c.rows[i].m2,3);tr.querySelector('[data-o=v]').textContent=pM2(q.piezas[i].e)==null?'sin precio':$f(c.rows[i].v)});
@@ -70,7 +70,7 @@ function upd(){const c=calc();
  const on=!!q.mu?.on;$('#muBody').hidden=!on;$('#gpMu').hidden=!on;if(on)$('#selMu2').value=$('#selMu').value;
  if(on){$('#muSum').innerHTML=c.mu.L.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r num">${$f(b)}</td></tr>`).join('')+`<tr><td>Costo del mueble</td><td class="r num">${$f(c.mu.t)}</td></tr><tr><td>Ganancia ${esc(nf(q.mu.gan,1))}%</td><td class="r num">${$f(c.mu.gan)}</td></tr><tr class="t"><td>Precio del mueble</td><td class="r num">${$f(c.mu.venta)}</td></tr><tr><td>Total de la cotización (acuario ${$f(c.precioAc)} + mueble)</td><td class="r num"><b>${$f(c.total)}</b></td></tr>`;
   const t2=$('#muPct2');if(t2)t2.textContent='Mano de obra '+(q.mu.moPct===''?'fija':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' %';
- $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')).trim()}
+ $('#muPct').textContent='Mano de obra '+(q.mu.moPct===''?'valor fijo':nf(q.mu.moPct,1)+' %')+' · Ganancia '+nf(q.mu.gan,1)+' % — tocar para ajustar';$('#muWarn').textContent=((+q.mu.lamP>0||!(+q.mu.lamN)?'':'Falta el precio por lámina: ábrelo en «Precios unitarios» o ponlo en «Precios y datos». ')+(c.mu.t>0?'':'El mueble todavía no tiene costos: llena los materiales.')+(c.mu.t>0&&!c.mu.mo?' Sin mano de obra: escribe el % sobre los materiales.':'')+(+q.n>1?' Son '+q.n+' acuarios: escribe las cantidades de todos los muebles juntos.':'')).trim()}
  tank();dirty()}
 function dirty(){$('#dirty').textContent=!q.id?'Cotización nueva, sin guardar':q._d?'Cambios sin guardar':'Guardada en la bitácora'}
 function full(){bind();drawPz();upd()}
@@ -80,6 +80,8 @@ const regenKeys=['L','A','P','e','n','tapa','desc'];
 $('#selMu2').addEventListener('change',ev=>{const s=$('#selMu');s.value=ev.target.value;s.dispatchEvent(new Event('input',{bubbles:true}))});
 $('#v-cot').addEventListener('input',ev=>{const el=ev.target;
  if(el.id==='selMu2')return;
+ if(el.type==='number'&&el.value!==''&&+el.value<0)el.value=0; // no se aceptan valores negativos
+ if(el.dataset.k==='n'&&el.value!==''&&+el.value<1)el.value=1; // mínimo un acuario
  if(el.dataset.k){const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.type==='number'||k==='e'?(el.value===''?'':+el.value):el.value;set(k,v);q._d=true;const C=cfg.comp||DEF.comp;
   if(k==='comp'&&C[v]!=null){q.gan=C[v];$('[data-k=gan]').value=q.gan}
   if(k==='gan'){const m=Object.keys(C).find(x=>+C[x]===+v);q.comp=m||'Personalizado';$('#selC').value=q.comp}
@@ -93,7 +95,8 @@ $('#v-cot').addEventListener('change',ev=>{if(ev.target.tagName==='SELECT'||ev.t
 $('#pz').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(b){q.piezas.splice(+b.dataset.del,1);q.man=true;q._d=true;drawPz();upd()}});
 $('#addP').onclick=()=>{q.piezas.push({d:'Pieza adicional',c:1,l:30,a:30,e:q.e});q.man=true;q._d=true;drawPz();upd()};
 $('#regen').onclick=()=>{gen();q._d=true;drawPz();upd();toast('Piezas generadas desde las medidas')};
-$('#bNew').onclick=()=>{q=blank();gen();full();scrollTo(0,0)};
+$('#bNew').onclick=()=>{const go=()=>{q=blank();gen();full();scrollTo(0,0)};if(!q._d){go();return}
+ $('#dlgT').textContent='Esta cotización tiene cambios sin guardar. ¿Empezar una nueva de todas formas?';$('#dlgY').textContent='Empezar nueva';$('#dlg').hidden=false;$('#dlgY').onclick=()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';go()}};
 $('#bSave').onclick=()=>save(true);
 $('#bPdf').onclick=pdf;
 
@@ -164,7 +167,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
   const s=(fs(9.5),d.splitTextToSize(t,W-2*M-10));pg(14+s.length*4.6);d.setFillColor(...TI);d.roundedRect(M,y-5,W-2*M,9+s.length*4.6+3,2.5,2.5,'F');fs(10,'bold');tc(T);d.text('Mueble en madera',M+5,y+1);fs(9.5);tc(INK);d.text(s,M+5,y+6.5);y+=12+s.length*4.6}
  // incluye + total
  const inc=['Vidrio templado de '+q.e+' mm con corte brillante','Armado y pegado con silicona para acuario'];
- if(+q.ref)inc.push('Refuerzos');if(q.piezas.some(r=>/tapa/i.test(r.d)))inc.push('Tapa de vidrio');if(q.mu?.on)inc.push('Mueble en madera a la medida');if(+q.tra)inc.push('Transporte');
+ if(+q.ref)inc.push('Refuerzos');if(q.piezas.some(r=>/tapa/i.test(r.d)))inc.push('Tapa de vidrio');if(q.mu?.on)inc.push('Mueble en madera a la medida');if(q.traOn!==false&&+q.tra)inc.push('Transporte');
  if(det){const rows=[['Acuario',null],...filasAc(c,true),['Costo del acuario',c.costoAc],['Ganancia acuario '+nf(q.gan,1)+'%',c.ganAc],['Precio del acuario',q.mu?.on?c.precioAc:c.total],...(q.mu?.on?[['Mueble en madera',null],...c.mu.L.filter(r=>r[1]),['Costo del mueble',c.mu.t],['Ganancia mueble '+nf(q.mu.gan,1)+'%',c.mu.gan],['Precio del mueble',c.mu.venta]]:[])];
   pg(10);fs(10.5,'bold');tc(T);d.text('Desglose interno de costos',M,y);y+=6;
   for(const[a,v]of rows){pg(6);fs(9.5,v==null?'bold':'normal');tc(INK);d.text(a,M+4,y);if(v!=null)d.text($f(v),W-M,y,{align:'right'});d.setDrawColor(...LN);d.setLineWidth(.2);d.line(M,y+1.8,W-M,y+1.8);y+=5.6}y+=4}
@@ -175,7 +178,7 @@ async function pdf(){if(!window.jspdf){toast('El generador de PDF no cargó. Rev
  // observaciones y condiciones
  const para=(t,txt)=>{const s=(fs(9.5),d.splitTextToSize(String(txt),W-2*M));pg(8+s.length*4.6);fs(10,'bold');tc(T);d.text(t,M,y);fs(9.5);tc(INK);d.text(s,M,y+5.5);y+=9+s.length*4.6};
  if(q.obs)para('Observaciones',q.obs);
- para('Condiciones',(b.cond?b.cond.trim().replace(/\.?$/,'. '):'')+'Cotización válida por '+(q.val||15)+' días, hasta el '+until+'.');
+ para('Condiciones',(q.traOn===false?'No incluye transporte: el cliente recoge el acuario. ':'')+(b.cond?b.cond.trim().replace(/\.?$/,'. '):'')+'Cotización válida por '+(q.val||15)+' días, hasta el '+until+'.');
  // firma
  pg(26);y+=12;d.setDrawColor(...MU);d.setLineWidth(.3);d.line(M,y,M+70,y);fs(10,'bold');tc(INK);d.text(b.resp||'Acuamaro',M,y+5);fs(9);tc(MU);d.text('Acuamaro Peces y Acuarios',M,y+10);
  // pie en cada página
@@ -195,7 +198,7 @@ function drawLog(){const s=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
  $('#lt').innerHTML=L.map(c=>`<tr><td><a data-open="${esc(c.id)}">${esc(c.numero)}</a></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}${mode==='cloud'&&c._por?`<br><span style="color:var(--mut);font-size:13px">por ${esc(nomDe(c._por))}</span>`:''}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td>${isAdmin()?`<button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
 $('#q').oninput=drawLog;$('#fe').onchange=drawLog;
 $('#lt').addEventListener('click',ev=>{const o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rm]');
- if(o){const c=cots.find(x=>x.id===o.dataset.open);if(c){q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0)}}
+ if(o){const c=cots.find(x=>x.id===o.dataset.open);if(c){const go=()=>{q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0)};if(!q._d||q.id===c.id){go();return}$('#dlgT').textContent='La cotización abierta tiene cambios sin guardar. ¿Abrir '+c.numero+' de todas formas?';$('#dlgY').textContent='Abrir';$('#dlg').hidden=false;$('#dlgY').onclick=()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';go()}}}
  if(r){const c=cots.find(x=>x.id===r.dataset.rm);$('#dlgT').textContent='¿Eliminar la cotización '+(c?.numero||'')+' de '+(c?.cliente?.nombre||'')+'? No se puede deshacer.';$('#dlg').hidden=false;$('#dlgY').onclick=async()=>{$('#dlg').hidden=true;try{if(mode==='cloud'){await Nube.eliminar(c.id)}else{cots=cots.filter(x=>x.id!==c.id);LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.id=null;dirty()}toast('Cotización eliminada')}catch(e){toast('No se pudo eliminar')}}}});
 $('#dlgN').onclick=()=>$('#dlg').hidden=true;
 $('#lt').addEventListener('change',async ev=>{const s=ev.target.closest('[data-est]');if(!s)return;const c=cots.find(x=>x.id===s.dataset.est);if(!c)return;
@@ -233,7 +236,7 @@ function drawCfg(){$('#pr').innerHTML=cfg.precios.map((x,i)=>`<tr><td><input typ
  $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('');
  const ro=!isAdmin();for(const el of $$('#v-cfg input,#v-cfg button,#v-cfg select'))if(!el.closest('#cCuenta,#cEquipo'))el.disabled=ro;
  $('#soloAdm').hidden=!ro;$('#cCuenta').hidden=mode!=='cloud';$('#cEquipo').hidden=mode!=='cloud'||ro;if(mode==='cloud'){$('#cuentaTxt').textContent=(yo?.nombre?yo.nombre+' · ':'')+(yo?.email||'')+' · '+(rol==='admin'?'Administrador':'Colaborador');if(!ro)Nube.equipo().catch(()=>{})}}
-$('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(!isAdmin()||t.closest('#cCuenta,#cEquipo'))return;
+$('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t.type==='number'&&t.value!==''&&+t.value<0)t.value=0;if(!isAdmin()||t.closest('#cCuenta,#cEquipo'))return;
  if(d.pe!=null)cfg.precios[+d.pe].e=+t.value;if(d.pp!=null)cfg.precios[+d.pp].p=+t.value;if(d.df)cfg[d.df]=+t.value;if(d.mf){cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});cfg.mu[d.mf]=+t.value}if(d.cp){cfg.comp[d.cp]=+t.value;cfg.gan=cfg.comp.Sencillo}if(d.mc){cfg.muComp=Object.assign({},DEF.muComp,cfg.muComp||{});cfg.muComp[d.mc]=+t.value}if(d.mm){cfg.muMo=Object.assign({},DEF.muMo,cfg.muMo||{});cfg.muMo[d.mm]=+t.value}if(d.bz){cfg.biz=cfg.biz||{};cfg.biz[d.bz]=t.value}$('#cfgMsg').textContent='Guardando…';clearTimeout(saveCfg.t);saveCfg.t=setTimeout(()=>saveCfg(false),700)});
 $('#pr').addEventListener('click',ev=>{const b=ev.target.closest('[data-pd]');if(b){cfg.precios.splice(+b.dataset.pd,1);drawCfg();saveCfg(false)}});
 $('#addE').onclick=()=>{cfg.precios.push({e:12,p:0});drawCfg()};
