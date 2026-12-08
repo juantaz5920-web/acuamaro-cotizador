@@ -23,9 +23,36 @@ Aplicación para cotizar **acuarios armados y pegados en vidrio templado** de fo
 
 En el celular, al exportar el PDF se abre el menú de compartir para enviarlo directo por WhatsApp o correo.
 
+## Perfiles y bitácora compartida (Supabase)
+
+La app tiene dos perfiles, cada uno con **correo y contraseña**:
+
+| | Administrador | Colaborador |
+|---|---|---|
+| Cotizar, guardar y exportar PDF | ✅ | ✅ |
+| Ver la bitácora de todo el equipo | ✅ | ✅ |
+| Cambiar el estado de una cotización | ✅ | ✅ |
+| Eliminar cotizaciones | ✅ | ❌ |
+| Cambiar precios, ganancias, logo y datos del negocio | ✅ | ❌ (los ve) |
+| Crear y quitar cuentas de colaboradores | ✅ | ❌ |
+
+Todos comparten la misma bitácora, la misma numeración (COT-0001, COT-0002…) y los mismos precios. Cada cotización muestra quién la hizo.
+
+### Configuración (una sola vez, unos 10 minutos)
+
+1. Crea una cuenta gratis en **https://supabase.com** (puedes entrar con GitHub) y toca **New project**. Nombre: `acuamaro`. Guarda la contraseña de la base de datos en un lugar seguro. Región: la más cercana (por ejemplo *South America (São Paulo)*).
+2. Entra a **SQL Editor → New query**, pega todo el archivo [`supabase/esquema.sql`](supabase/esquema.sql) y toca **Run**.
+3. En **Authentication → Sign In / Providers → Email**, desactiva **Confirm email** y guarda. Así las cuentas que crees para tus colaboradores funcionan de inmediato con la contraseña que les des.
+4. En **Authentication → URL Configuration**, en **Site URL** escribe `https://juantaz5920-web.github.io/acuamaro-cotizador/` y guarda (sirve para el enlace de "Olvidé mi contraseña").
+5. En **Project Settings → API**, copia la **Project URL** y la clave **anon public**, y escríbelas en [`docs/config.js`](docs/config.js). La clave *anon* es pública por diseño: la seguridad la dan las reglas de la base de datos.
+6. Abre la app y toca **Crear la cuenta de administrador**. Solo se puede hacer una vez: la primera cuenta queda como administrador.
+7. En **Precios y datos → Equipo** crea las cuentas de tus colaboradores (nombre, correo y contraseña) y entrégales esos datos.
+
+Si `docs/config.js` está vacío, la app funciona sola en cada equipo, sin iniciar sesión.
+
 ## Dónde quedan los datos
 
-Las cotizaciones, los precios y el logo se guardan **en cada dispositivo**. No se envían a ningún servidor. Para pasar los datos del computador al celular (o guardar un respaldo), usa en la **Bitácora**: **Copia de seguridad** → y en el otro equipo **Restaurar copia**.
+Con la bitácora compartida activada, todo se guarda en tu base de datos de Supabase. Sin ella, las cotizaciones, los precios y el logo se guardan **en cada dispositivo** y no se envían a ningún servidor. Para pasar los datos del computador al celular (o guardar un respaldo), usa en la **Bitácora**: **Copia de seguridad** → y en el otro equipo **Restaurar copia**.
 
 ## Precios de referencia
 
@@ -36,6 +63,10 @@ Los precios del vidrio templado por m² vienen del proveedor de Acuamaro (6 mm $
 Es una aplicación web estática (un solo `index.html`, sin compilación):
 
 Todo está en la carpeta `docs/`:
+
+- `docs/config.js` — datos de conexión a Supabase.
+- `docs/lib/supabase.js` — librería oficial de Supabase (v2.45.4).
+- `supabase/esquema.sql` — tablas y reglas de acceso de la base de datos.
 
 - `docs/index.html` — la aplicación completa.
 - `docs/sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.

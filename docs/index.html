@@ -36,7 +36,7 @@ button{font:inherit;cursor:pointer}[hidden]{display:none!important}
  <div class="brand">
   <img id="hLogo" alt="Logo Acuamaro" hidden><svg id="hFish" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#1fa5b3"/><path d="M9 24c6-9 17-10 24-1l6-5v12l-6-5c-7 9-18 8-24-1z" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#0b3c49"/><path d="M30 10c2 2 2 4 0 6M35 8c3 3 3 6 0 9" stroke="#bdf0f4" stroke-width="1.6" fill="none"/></svg>
   <div><b>Acuamaro</b><small>Peces y Acuarios · Cotizador de acuarios armados en vidrio templado</small></div>
-  <button class="inst" id="inst" hidden>Instalar app</button><span class="st" id="st">Cargando…</span>
+  <button class="inst" id="inst" hidden>Instalar app</button><span class="st" id="st">Cargando…</span><button class="inst" id="salir" hidden style="margin-left:0;background:#ffffff26">Salir</button>
  </div>
  <nav class="tabs" role="tablist">
   <button role="tab" data-v="cot" aria-selected="true">Cotizar</button>
@@ -74,7 +74,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div>
  <section class="card"><h2>Cliente</h2>
   <div class="f">
-   <label>N.º de cotización<input data-k="numero"></label>
+   <label>N.º de cotización<input data-k="numero" placeholder="Se asigna al guardar"></label>
    <label>Fecha<input type="date" data-k="fecha"></label>
    <label style="grid-column:1/-1">Nombre del cliente<input data-k="cliente.nombre" autocomplete="name" placeholder="Nombre y apellido"></label>
    <label>Teléfono<input data-k="cliente.tel" type="tel" inputmode="tel" placeholder="300 000 0000"></label>
@@ -215,6 +215,26 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 </main>
 
 <main class="wrap" id="v-cfg" hidden>
+ <section class="card" id="cCuenta" hidden><h2>Mi cuenta</h2>
+  <p id="cuentaTxt" style="margin-top:-4px"></p>
+  <div class="f"><label>Nueva contraseña<input type="password" id="nPass" autocomplete="new-password"></label><label>Repite la contraseña<input type="password" id="nPass2" autocomplete="new-password"></label></div>
+  <div class="tbar"><button class="bs" id="cambPass">Cambiar contraseña</button><button class="bs" id="salir2">Cerrar sesión</button></div>
+ </section>
+ <section class="card" id="cEquipo" hidden><h2>Equipo</h2>
+  <p class="hint" style="margin-top:-6px">Crea aquí las cuentas de tus colaboradores. Entrégale a cada uno su correo y contraseña; con eso entran a la app y comparten la misma bitácora y los mismos precios.</p>
+  <table class="lt"><thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th></th></tr></thead><tbody id="eq"></tbody></table>
+  <h3 style="font-size:16px;margin:18px 0 8px">Agregar colaborador</h3>
+  <div class="f">
+   <label>Nombre<input id="eqNom" autocomplete="off"></label>
+   <label>Correo<input id="eqMail" type="email" autocomplete="off" inputmode="email"></label>
+   <label>Contraseña (mínimo 8 caracteres)<input id="eqPass" type="text" autocomplete="off"></label>
+   <label>Perfil<select id="eqRol"><option value="vendedor">Colaborador</option><option value="admin">Administrador</option></select></label>
+  </div>
+  <div class="tbar"><button class="b b1" id="eqAdd">Crear cuenta</button><button class="bs" id="eqGen">Generar contraseña</button></div>
+  <p class="hint" id="eqMsg"></p>
+  <div id="subirBox" hidden><h3 style="font-size:16px;margin:18px 0 8px">Cotizaciones de este equipo</h3><p class="hint" id="subirTxt"></p><button class="bs" id="subir">Subir a la bitácora compartida</button></div>
+ </section>
+ <p class="hint" id="soloAdm" hidden style="background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px">Solo el administrador puede cambiar precios, ganancias y datos del negocio. Aquí los ves tal como se usan en las cotizaciones.</p>
  <section class="card"><h2>Precios del vidrio templado por m²</h2>
   <p class="hint" style="margin-top:-6px">Precios tomados de tu Excel. Ajústalos cuando cambie tu proveedor; aplican a las cotizaciones nuevas.</p>
   <table><thead><tr><th>Espesor (mm)</th><th>Precio por m²</th><th></th></tr></thead><tbody id="pr"></tbody></table>
@@ -241,9 +261,32 @@ td input,td select{min-height:40px;padding:6px 8px;margin:0}
 .dlg>div{background:var(--pan);border-radius:14px;padding:20px;max-width:380px;width:100%}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:10;max-width:92vw}
 </style>
+<style>
+.lg{position:fixed;inset:0;z-index:8;background:linear-gradient(160deg,#0b3c49,#0e5566 60%,#1fa5b3);display:grid;place-items:center;padding:16px;overflow:auto}
+.lg form{background:var(--pan);color:var(--ink);border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 20px 60px #0006}
+.lg h1{font-size:26px;margin:10px 0 2px;line-height:1.1}.lg p{margin:4px 0 14px;color:var(--mut);font-size:15px}
+.lg label{margin-top:10px}.lg .b{width:100%;margin-top:16px}.lg .lnk{background:none;border:0;color:var(--aqua);font-weight:600;padding:10px 0;min-height:44px;display:block}
+.lg .err{color:var(--coral);font-size:14px;min-height:20px;margin-top:10px}
+</style>
+<div class="lg" id="lg" hidden><form id="lgF" novalidate>
+ <svg width="52" height="52" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#1fa5b3"/><path d="M9 24c6-9 17-10 24-1l6-5v12l-6-5c-7 9-18 8-24-1z" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#0b3c49"/></svg>
+ <h1>Acuamaro</h1><p id="lgSub">Entra con tu correo y contraseña.</p>
+ <label id="lgNomL" hidden>Tu nombre<input id="lgNom" autocomplete="name"></label>
+ <label id="lgMailL">Correo<input id="lgMail" type="email" autocomplete="username" inputmode="email"></label>
+ <label id="lgPassL">Contraseña<input id="lgPass" type="password" autocomplete="current-password"></label>
+ <label id="lgPass2L" hidden>Repite la contraseña<input id="lgPass2" type="password" autocomplete="new-password"></label>
+ <button class="b b1" id="lgBtn" type="submit">Entrar</button>
+ <div class="err" id="lgErr" role="alert"></div>
+ <button class="lnk" type="button" id="lgOlv">Olvidé mi contraseña</button>
+ <button class="lnk" type="button" id="lgAdm" hidden>Crear la cuenta de administrador</button>
+ <button class="lnk" type="button" id="lgVol" hidden>Volver</button>
+</form></div>
+
 <div class="dlg" id="dlg" hidden><div><p id="dlgT" style="margin-top:0"></p><div class="tbar"><button class="b b1" id="dlgY">Eliminar</button><button class="bs" id="dlgN">Cancelar</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
@@ -263,7 +306,7 @@ function muNew(){const M=Object.assign({},DEF.mu,cfg.mu||{});return{on:false,col
 function muCalc(m){if(!m||!m.on)return{t:0,L:[]};const n=k=>+m[k]||0,L=[['Melamina ('+nf(n('lamN'),1)+' láminas × '+$f(n('lamP'))+')',n('lamN')*n('lamP')],['Madecanto ('+nf(n('canM'),1)+' m × '+$f(n('canP'))+')',n('canM')*n('canP')],['Bisagras ('+nf(n('bisN'),0)+' × '+$f(n('bisP'))+')',n('bisN')*n('bisP')],['Tornillos',n('tor')],['Otros accesorios',n('acc')],['Corte de melamina',n('cor')],['Transporte de madera',n('tra')],['Mano de obra del mueble',n('mo')]];return{t:L.reduce((a,x)=>a+x[1],0),L}}
 function normQ(o){if(!o.mu)o.mu=muNew();if(o.silN==null){o.silN=1;o.silP=+o.sil||0}if(o.arm==null)o.arm=0;return o}
 function normCfg(c){c.biz=Object.assign({},DEF.biz,c.biz||{});if(c.silP==null&&c.sil!=null){c.silP=+c.sil;c.silN=1}return c}
-function blank(){return {mu:muNew(),id:null,numero:nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
+function blank(){return {mu:muNew(),id:null,numero:mode==='cloud'?'':nextNum(),fecha:today(),cliente:{nombre:'',tel:'',correo:''},L:100,A:70,P:40,e:10,n:1,tapa:false,desc:true,man:false,piezas:[],precios:clone(cfg.precios),corte:cfg.corte,iva:cfg.iva,ivaOn:cfg.ivaOn,silN:cfg.silN,silP:cfg.silP,tra:cfg.tra,ref:cfg.ref,otr:0,arm:cfg.arm||0,comp:'Sencillo',gan:(cfg.comp||DEF.comp).Sencillo,red:cfg.red,obs:'',val:cfg.val,estado:'Pendiente'}}
 function gen(){const n=+q.n||1,e=+q.e,L=+q.L,A=+q.A,P=+q.P,lp=q.desc?Math.round((P-2*e/10)*10)/10:P;
  q.piezas=[{d:'Frente y fondo',c:2*n,l:L,a:A,e},{d:'Laterales',c:2*n,l:lp,a:A,e},{d:'Base',c:n,l:L,a:P,e}];
  if(q.tapa)q.piezas.push({d:'Tapa',c:n,l:L,a:P,e});q.man=false}
@@ -330,14 +373,15 @@ $('#bPdf').onclick=pdf;
 /* ---------- almacenamiento ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-function rec(){const c=calc(),o=clone(q);delete o._d;o.sil=(+o.silN||0)*(+o.silP||0);o.total=c.total;o.area=c.area;o.costo=c.costo;o.actualizado=new Date().toISOString();return o}
+function rec(){const c=calc(),o=clone(q);delete o._d;delete o._por;delete o._mod;o.sil=(+o.silN||0)*(+o.silP||0);o.total=c.total;o.area=c.area;o.costo=c.costo;o.actualizado=new Date().toISOString();return o}
 async function save(msg){if(!mode){toast('Espera un momento, conectando con el almacenamiento…');return false}
  if(!q.cliente.nombre.trim()){toast('Escribe el nombre del cliente antes de guardar');$('[data-k="cliente.nombre"]').focus();return false}
- if(!q.id){q.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);q.creado=new Date().toISOString()}
+  try{if(!q.id){q.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);q.creado=new Date().toISOString()}
+ if(mode==='cloud'&&!String(q.numero||'').trim()){q.numero=await Nube.numero();$('[data-k=numero]').value=q.numero}
  const o=rec();
- try{if(mode==='db')await colRef.doc(q.id).set(o);else{const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(o):cots[i]=o;if(!LS.set('acuamaro.cots',cots))throw{code:'quota_exceeded'};drawLog()}
+ if(mode==='cloud'){await Nube.guardar(o)}else{const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(o):cots[i]=o;if(!LS.set('acuamaro.cots',cots))throw{code:'quota_exceeded'};drawLog()}
   q._d=false;dirty();if(msg)toast('Cotización '+q.numero+' guardada');return true}
- catch(e){toast(e&&e.code==='quota_exceeded'?'La bitácora está llena: elimina cotizaciones antiguas.':'No se pudo guardar. Intenta de nuevo.');return false}}
+ catch(e){if(mode==='cloud'&&!cots.some(c=>c.id===q.id)){q.id=null}toast(e&&e.code==='quota_exceeded'?'La bitácora está llena: elimina cotizaciones antiguas.':mode==='cloud'?'No se pudo guardar en la nube. Revisa tu conexión.':'No se pudo guardar. Intenta de nuevo.');return false}}
 
 /* ---------- PDF ---------- */
 const clean=s=>String(s).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
@@ -420,14 +464,14 @@ function drawLog(){const s=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
  const L=[...cots].sort((a,b)=>(b.creado||'').localeCompare(a.creado||'')).filter(c=>(!fe||c.estado===fe)&&(!s||[c.numero,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo].join(' ').toLowerCase().includes(s)));
  const sum=f=>cots.filter(f).reduce((a,c)=>a+(+c.total||0),0),ap=cots.filter(c=>c.estado==='Aprobada');
  $('#figs').innerHTML=`<div class="fg"><b class="num">${cots.length}</b><span>cotizaciones guardadas</span></div><div class="fg"><b class="num">${$f(sum(()=>true))}</b><span>valor total cotizado</span></div><div class="fg"><b class="num">${ap.length}</b><span>aprobadas · ${$f(sum(c=>c.estado==='Aprobada'))}</span></div><div class="fg"><b class="num">${cots.length?Math.round(ap.length/cots.length*100):0}%</b><span>tasa de aprobación</span></div>`;
- $('#lt').innerHTML=L.map(c=>`<tr><td><a data-open="${esc(c.id)}">${esc(c.numero)}</a></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td><button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
+ $('#lt').innerHTML=L.map(c=>`<tr><td><a data-open="${esc(c.id)}">${esc(c.numero)}</a></td><td class="num">${esc((c.fecha||'').split('-').reverse().join('/'))}</td><td>${esc(c.cliente?.nombre)}${mode==='cloud'&&c._por?`<br><span style="color:var(--mut);font-size:13px">por ${esc(nomDe(c._por))}</span>`:''}</td><td>${esc(c.cliente?.tel)}<br><span style="color:var(--mut);font-size:13px">${esc(c.cliente?.correo)}</span></td><td class="num">${esc(nf(c.L,1)+'×'+nf(c.A,1)+'×'+nf(c.P,1))} · ${esc(c.e)} mm${c.mu?.on?' + mueble':''}</td><td class="r num">${esc($f(c.total))}</td><td><select class="pill" data-est="${esc(c.id)}">${['Pendiente','Aprobada','Rechazada'].map(e=>`<option${e===c.estado?' selected':''}>${e}</option>`).join('')}</select></td><td>${isAdmin()?`<button class="x" data-rm="${esc(c.id)}" aria-label="Eliminar">×</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="empty">${cots.length?'Nada coincide con la búsqueda.':'Aún no hay cotizaciones. Guarda la primera desde «Cotizar».'}</td></tr>`}
 $('#q').oninput=drawLog;$('#fe').onchange=drawLog;
 $('#lt').addEventListener('click',ev=>{const o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rm]');
  if(o){const c=cots.find(x=>x.id===o.dataset.open);if(c){q=normQ(clone(c));q._d=false;full();show('cot');scrollTo(0,0)}}
- if(r){const c=cots.find(x=>x.id===r.dataset.rm);$('#dlgT').textContent='¿Eliminar la cotización '+(c?.numero||'')+' de '+(c?.cliente?.nombre||'')+'? No se puede deshacer.';$('#dlg').hidden=false;$('#dlgY').onclick=async()=>{$('#dlg').hidden=true;try{if(mode==='db')await colRef.doc(c.id).delete();else{cots=cots.filter(x=>x.id!==c.id);LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.id=null;dirty()}toast('Cotización eliminada')}catch(e){toast('No se pudo eliminar')}}}});
+ if(r){const c=cots.find(x=>x.id===r.dataset.rm);$('#dlgT').textContent='¿Eliminar la cotización '+(c?.numero||'')+' de '+(c?.cliente?.nombre||'')+'? No se puede deshacer.';$('#dlg').hidden=false;$('#dlgY').onclick=async()=>{$('#dlg').hidden=true;try{if(mode==='cloud'){await Nube.eliminar(c.id)}else{cots=cots.filter(x=>x.id!==c.id);LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.id=null;dirty()}toast('Cotización eliminada')}catch(e){toast('No se pudo eliminar')}}}});
 $('#dlgN').onclick=()=>$('#dlg').hidden=true;
 $('#lt').addEventListener('change',async ev=>{const s=ev.target.closest('[data-est]');if(!s)return;const c=cots.find(x=>x.id===s.dataset.est);if(!c)return;
- try{if(mode==='db')await colRef.doc(c.id).update({estado:s.value});else{c.estado=s.value;LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.estado=s.value;bind()}toast('Estado actualizado')}catch(e){toast('No se pudo actualizar')}});
+ try{if(mode==='cloud'){await Nube.estado(c,s.value)}else{c.estado=s.value;LS.set('acuamaro.cots',cots);drawLog()}if(q.id===c.id){q.estado=s.value;bind()}toast('Estado actualizado')}catch(e){toast('No se pudo actualizar')}});
 $('#csv').onclick=async()=>{const h=['Numero','Fecha','Cliente','Telefono','Correo','Largo cm','Alto cm','Prof cm','Espesor mm','Cantidad','Mueble','Area m2','Costo','Total','Estado'];
  const cell=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const t='﻿'+[h,...cots.map(c=>[c.numero,c.fecha,c.cliente?.nombre,c.cliente?.tel,c.cliente?.correo,c.L,c.A,c.P,c.e,c.n,c.mu?.on?'Si':'No',(+c.area||0).toFixed(3),Math.round(c.costo||0),Math.round(c.total||0),c.estado])].map(r=>r.map(cell).join(';')).join('\n');
@@ -436,10 +480,11 @@ $('#csv').onclick=async()=>{const h=['Numero','Fecha','Cliente','Telefono','Corr
 
 $('#bk').onclick=async()=>{const o={app:'acuamaro-cotizador',version:1,fecha:new Date().toISOString(),cfg,cots};
  try{await DL.save({filename:'Copia Acuamaro '+today()+'.json',data:JSON.stringify(o)});toast('Copia de seguridad lista')}catch(e){if(e&&e.code!=='declined')toast('No se pudo crear la copia')}};
-$('#rs').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='acuamaro-cotizador'||!Array.isArray(o.cots))throw 0;
+$('#rs').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(o.app!=='acuamaro-cotizador'||!Array.isArray(o.cots))throw 0;
+ if(mode==='cloud'){if(!isAdmin()){toast('Solo el administrador puede restaurar copias');return}const n=await Nube.subir(o.cots);if(o.cfg&&typeof o.cfg==='object'){cfg=Object.assign(clone(DEF),normCfg({...o.cfg}));await Nube.cfg(cfg);prevCfg=clone(cfg);showLogo()}toast('Copia restaurada: '+n+' cotizaciones');return}
  let n=0;for(const c of o.cots){if(!c||typeof c.id!=='string')continue;const i=cots.findIndex(x=>x.id===c.id);if(i<0){cots.push(c);n++}else if((c.actualizado||'')>(cots[i].actualizado||'')){cots[i]=c;n++}}
  if(o.cfg&&typeof o.cfg==='object'){cfg=Object.assign(clone(DEF),normCfg({...o.cfg}));LS.set('acuamaro.cfg',cfg);prevCfg=clone(cfg);showLogo()}
- if(!LS.set('acuamaro.cots',cots))throw 1;drawLog();toast('Copia restaurada: '+n+' cotizaciones nuevas o actualizadas')}catch(e){toast(e===1?'No hay espacio para guardar la copia':'Ese archivo no es una copia de Acuamaro')}};r.readAsText(f)};
+ if(!LS.set('acuamaro.cots',cots))throw 1;drawLog();toast('Copia restaurada: '+n+' cotizaciones nuevas o actualizadas')}catch(e){toast(e===1?'No hay espacio para guardar la copia':e===0||e instanceof SyntaxError?'Ese archivo no es una copia de Acuamaro':'No se pudo restaurar la copia. Revisa tu conexión.')}};r.readAsText(f)};
 
 /* ---------- configuración ---------- */
 const DF=[['corte','Corte brillante ($/m lineal)'],['iva','IVA vidrio (%)'],['silN','Siliconas por acuario (cantidad)'],['silP','Precio por silicona ($)'],['tra','Transporte ($)'],['ref','Refuerzos ($)'],['arm','Armado y pegado ($)'],['val','Validez (días)']];
@@ -449,8 +494,10 @@ function drawCfg(){$('#pr').innerHTML=cfg.precios.map((x,i)=>`<tr><td><input typ
  $('#defs').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" data-df="${k}" value="${esc(cfg[k])}"></label>`).join('');
  const C=cfg.comp=cfg.comp||clone(DEF.comp);$('#defs').insertAdjacentHTML('beforeend',Object.keys(C).map(k=>`<label>Ganancia acuario ${esc(k.toLowerCase())} (%)<input type="number" data-cp="${esc(k)}" value="${esc(C[k])}"></label>`).join(''));
  cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});$('#muDefs').innerHTML=MF.map(([k,l])=>`<label>${l}<input type="number" data-mf="${k}" value="${esc(cfg.mu[k])}"></label>`).join('');
- $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('')}
-$('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
+ $('#biz').innerHTML=BZ.map(([k,l])=>`<label>${l}<input data-bz="${k}" value="${esc(cfg.biz?.[k])}"></label>`).join('');
+ const ro=!isAdmin();for(const el of $$('#v-cfg input,#v-cfg button,#v-cfg select'))if(!el.closest('#cCuenta,#cEquipo'))el.disabled=ro;
+ $('#soloAdm').hidden=!ro;$('#cCuenta').hidden=mode!=='cloud';$('#cEquipo').hidden=mode!=='cloud'||ro;if(mode==='cloud'){$('#cuentaTxt').textContent=(yo?.nombre?yo.nombre+' · ':'')+(yo?.email||'')+' · '+(rol==='admin'?'Administrador':'Colaborador');if(!ro)Nube.equipo().catch(()=>{})}}
+$('#v-cfg').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(!isAdmin()||t.closest('#cCuenta,#cEquipo'))return;
  if(d.pe!=null)cfg.precios[+d.pe].e=+t.value;if(d.pp!=null)cfg.precios[+d.pp].p=+t.value;if(d.df)cfg[d.df]=+t.value;if(d.mf){cfg.mu=Object.assign({},DEF.mu,cfg.mu||{});cfg.mu[d.mf]=+t.value}if(d.cp){cfg.comp[d.cp]=+t.value;cfg.gan=cfg.comp.Sencillo}if(d.bz){cfg.biz=cfg.biz||{};cfg.biz[d.bz]=t.value}$('#cfgMsg').textContent='Guardando…';clearTimeout(saveCfg.t);saveCfg.t=setTimeout(()=>saveCfg(false),700)});
 $('#pr').addEventListener('click',ev=>{const b=ev.target.closest('[data-pd]');if(b){cfg.precios.splice(+b.dataset.pd,1);drawCfg();saveCfg(false)}});
 $('#addE').onclick=()=>{cfg.precios.push({e:12,p:0});drawCfg()};
@@ -465,18 +512,102 @@ let cfgBusy=false,prevCfg=null;
 async function saveCfg(msg){clearTimeout(saveCfg.t);saveCfg.t=0;applyCfg();
  if(!mode)return;if(cfgBusy){saveCfg.t=setTimeout(()=>saveCfg(msg),400);return}cfgBusy=true;
  const o=clone(cfg);o.precios=o.precios.filter(x=>x.e>0).sort((a,b)=>a.e-b.e);
- try{if(mode==='db')await cfgRef.set(o);else LS.set('acuamaro.cfg',o);
+ try{if(mode==='cloud'){if(!isAdmin())return;await Nube.cfg(o)}else LS.set('acuamaro.cfg',o);
   $('#cfgMsg').textContent='Guardado. Ya se aplicó a la cotización abierta'+(q.id?' (guárdala de nuevo para actualizarla en la bitácora).':'.');if(msg)toast('Precios y datos guardados')}
  catch(e){$('#cfgMsg').textContent='No se pudo guardar.';toast('No se pudieron guardar los precios')}finally{cfgBusy=false}}
 $('#saveCfg').onclick=()=>{cfg.precios=cfg.precios.filter(x=>x.e>0).sort((a,b)=>a.e-b.e);drawCfg();saveCfg(true)};
 
-function show(v){if(saveCfg.t)saveCfg(false);for(const b of $$('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const m of ['cot','log','cfg'])$('#v-'+m).hidden=m!==v;if(v==='log')drawLog();if(v==='cfg')drawCfg()}
+function show(v){if(saveCfg.t)saveCfg(false);if(mode==='cloud'&&yo&&v==='log')Nube.cargar().catch(()=>{});for(const b of $$('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const m of ['cot','log','cfg'])$('#v-'+m).hidden=m!==v;if(v==='log')drawLog();if(v==='cfg')drawCfg()}
 $$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 /* ---------- arranque ---------- */
 q=blank();gen();full();prevCfg=clone(cfg);showLogo();
 function local(){mode='local';cfg=Object.assign(clone(DEF),normCfg(LS.get('acuamaro.cfg',{})));prevCfg=clone(cfg);showLogo();cots=LS.get('acuamaro.cots',[]);$('#st').textContent='Datos guardados en este dispositivo';if(!q.id&&!q._d){q=blank();gen();full()}drawLog()}
-local();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* ---------- nube compartida (Supabase) ---------- */
+const NUBE=window.ACUAMARO_NUBE||{};let sb=null,yo=null,rol='admin',equipo=[];
+function isAdmin(){return mode!=='cloud'||rol==='admin'}
+const nomDe=m=>{const e=equipo.find(x=>x.email===m);return e&&e.nombre?e.nombre:String(m||'').split('@')[0]};
+const limpia=o=>{const x=clone(o);delete x._por;delete x._mod;delete x._d;return x};
+const fila=r=>Object.assign({},r.data||{},{id:r.id,numero:r.numero,estado:r.estado,creado:(r.data&&r.data.creado)||r.creado,_por:r.creado_por,_mod:r.actualizado_por});
+const chk=({data,error})=>{if(error)throw error;return data};
+const okMail=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
+const Nube={
+ async cargar(){const d=chk(await sb.from('cotizaciones').select('id,numero,estado,data,creado,creado_por,actualizado_por').order('creado',{ascending:false}).limit(2000));
+  cots=d.map(fila);LS.set('acuamaro.cache',cots);drawLog();$('#st').textContent='En la nube · '+(rol==='admin'?'Administrador':'Colaborador')},
+ async leerCfg(){const d=chk(await sb.from('config').select('data').eq('id',1).maybeSingle());return d&&d.data&&Object.keys(d.data).length?Object.assign(clone(DEF),normCfg({...d.data})):null},
+ async numero(){return chk(await sb.rpc('siguiente_numero'))},
+ async guardar(o){const now=new Date().toISOString(),prev=cots.find(c=>c.id===o.id),row={numero:o.numero,cliente:o.cliente?.nombre||'',total:Math.round(o.total||0),estado:o.estado||'Pendiente',data:limpia(o),actualizado:now,actualizado_por:yo.email};
+  if(!prev)chk(await sb.from('cotizaciones').insert({id:o.id,...row,creado_por:yo.email,creado:o.creado||now}));
+  else chk(await sb.from('cotizaciones').update(row).eq('id',o.id));
+  const f=Object.assign(limpia(o),{_por:prev?prev._por:yo.email,_mod:yo.email});const i=cots.findIndex(c=>c.id===o.id);i<0?cots.push(f):cots[i]=f;drawLog()},
+ async estado(c,v){const d=limpia(Object.assign({},c,{estado:v}));chk(await sb.from('cotizaciones').update({estado:v,data:d,actualizado:new Date().toISOString(),actualizado_por:yo.email}).eq('id',c.id));c.estado=v;drawLog()},
+ async eliminar(id){const d=chk(await sb.from('cotizaciones').delete().eq('id',id).select('id'));if(!d||!d.length)throw new Error('sin permiso');cots=cots.filter(x=>x.id!==id);drawLog()},
+ async cfg(o){chk(await sb.from('config').upsert({id:1,data:o,actualizado:new Date().toISOString(),actualizado_por:yo.email}))},
+ async subir(lista){let n=0,max=0;for(const c of lista){if(!c||typeof c.id!=='string')continue;const num=String(c.numero||'COT-'+Date.now());max=Math.max(max,parseInt(num.replace(/\D/g,''))||0);
+   chk(await sb.from('cotizaciones').upsert({id:c.id,numero:num,cliente:c.cliente?.nombre||'',total:Math.round(+c.total||0),estado:['Pendiente','Aprobada','Rechazada'].includes(c.estado)?c.estado:'Pendiente',data:limpia(c),creado_por:yo.email,creado:c.creado||new Date().toISOString(),actualizado:new Date().toISOString(),actualizado_por:yo.email}));n++}
+  if(max)chk(await sb.rpc('ajustar_numeracion',{desde:max}));await Nube.cargar();return n},
+ async equipo(){equipo=chk(await sb.from('miembros').select('email,nombre,rol').order('creado'));if(rol!=='admin')return;
+  $('#eq').innerHTML=equipo.map(m=>`<tr><td>${esc(m.nombre||'—')}</td><td>${esc(m.email)}</td><td>${m.rol==='admin'?'Administrador':'Colaborador'}</td><td>${m.email===yo.email?'<span class="hint">Tú</span>':`<button class="x" data-eqrm="${esc(m.email)}" aria-label="Quitar acceso">×</button>`}</td></tr>`).join('');
+  const loc=LS.get('acuamaro.cots',[]);$('#subirBox').hidden=!loc.length;$('#subirTxt').textContent='En este equipo hay '+loc.length+' cotizaciones guardadas antes de usar la nube. Puedes subirlas a la bitácora compartida.'}
+};
+function lgModo(m){const L={entrar:['Entra con tu correo y contraseña.','Entrar'],admin:['Crea la cuenta del administrador. Solo se hace una vez.','Crear cuenta de administrador'],olvido:['Te enviaremos un enlace para crear una contraseña nueva.','Enviar enlace'],nueva:['Escribe tu nueva contraseña.','Guardar contraseña']}[m];
+ lgModo.m=m;$('#lgSub').textContent=L[0];$('#lgBtn').textContent=L[1];$('#lgErr').textContent='';
+ $('#lgNomL').hidden=m!=='admin';$('#lgMailL').hidden=m==='nueva';$('#lgPassL').hidden=m==='olvido';$('#lgPass2L').hidden=!(m==='admin'||m==='nueva');
+ $('#lgPass').autocomplete=m==='entrar'?'current-password':'new-password';$('#lgOlv').hidden=m!=='entrar';$('#lgVol').hidden=m==='entrar'||m==='nueva';$('#lgAdm').hidden=true;
+ if(m==='entrar')sb.rpc('hay_admin').then(r=>{if(lgModo.m==='entrar')$('#lgAdm').hidden=!!r.error||r.data!==false}).catch(()=>{})}
+const msgErr=e=>{const t=String(e&&e.message||e);return /Invalid login/i.test(t)?'Correo o contraseña incorrectos.':/already registered|already been registered|already exists/i.test(t)?'Ese correo ya tiene cuenta.':/Email not confirmed/i.test(t)?'Falta confirmar el correo: revisa tu bandeja de entrada.':/at least|Password should/i.test(t)?'La contraseña debe tener mínimo 8 caracteres.':/rate limit/i.test(t)?'Demasiados intentos. Espera unos minutos.':/fetch|network/i.test(t)?'Sin conexión a internet.':t}
+$('#lgF').addEventListener('submit',async ev=>{ev.preventDefault();const m=lgModo.m,mail=$('#lgMail').value.trim().toLowerCase(),p1=$('#lgPass').value,p2=$('#lgPass2').value,E=$('#lgErr');E.textContent='';
+ if(m!=='nueva'&&!okMail(mail)){E.textContent='Escribe un correo válido.';return}
+ if(m==='entrar'&&!p1){E.textContent='Escribe tu contraseña.';return}
+ if((m==='admin'||m==='nueva')&&(p1.length<8||p1!==p2)){E.textContent=p1.length<8?'La contraseña debe tener mínimo 8 caracteres.':'Las contraseñas no coinciden.';return}
+ $('#lgBtn').disabled=true;try{
+  if(m==='entrar'){chk(await sb.auth.signInWithPassword({email:mail,password:p1}));await iniciarSesion()}
+  else if(m==='admin'){const d=chk(await sb.auth.signUp({email:mail,password:p1,options:{data:{nombre:$('#lgNom').value.trim()},emailRedirectTo:location.origin+location.pathname}}));
+   if(d.session)await iniciarSesion();else{lgModo('entrar');$('#lgMail').value=mail;$('#lgErr').textContent='Te enviamos un correo para confirmar la cuenta. Ábrelo y luego entra aquí.'}}
+  else if(m==='olvido'){chk(await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname}));E.textContent='Listo. Revisa tu correo y abre el enlace.'}
+  else if(m==='nueva'){chk(await sb.auth.updateUser({password:p1}));toast('Contraseña actualizada');recup=false;lgModo.m='';try{history.replaceState(null,'',location.pathname)}catch(e){}await iniciarSesion()}
+ }catch(e){E.textContent=msgErr(e)}finally{$('#lgBtn').disabled=false}});
+$('#lgOlv').onclick=()=>lgModo('olvido');$('#lgAdm').onclick=()=>lgModo('admin');$('#lgVol').onclick=()=>lgModo('entrar');
+async function salir(){try{await sb.auth.signOut()}catch(e){}LS.set('acuamaro.cache',[]);location.reload()}
+$('#salir').onclick=salir;$('#salir2').onclick=salir;
+$('#cambPass').onclick=async()=>{const a=$('#nPass').value,b=$('#nPass2').value;if(a.length<8||a!==b){toast(a.length<8?'Mínimo 8 caracteres':'Las contraseñas no coinciden');return}try{chk(await sb.auth.updateUser({password:a}));$('#nPass').value=$('#nPass2').value='';toast('Contraseña cambiada')}catch(e){toast(msgErr(e))}};
+$('#eqGen').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint32Array(10));$('#eqPass').value=[...r].map(x=>c[x%c.length]).join('')};
+$('#eqAdd').onclick=async()=>{const nom=$('#eqNom').value.trim(),mail=$('#eqMail').value.trim().toLowerCase(),pw=$('#eqPass').value,rl=$('#eqRol').value,M=$('#eqMsg');
+ if(!okMail(mail)){M.textContent='Escribe un correo válido.';return}if(pw.length<8){M.textContent='La contraseña debe tener mínimo 8 caracteres.';return}
+ $('#eqAdd').disabled=true;M.textContent='Creando cuenta…';let ya=false,conf=false;
+ try{const tmp=supabase.createClient(NUBE.url,NUBE.clave,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'acuamaro-alta'}});
+  const r=await tmp.auth.signUp({email:mail,password:pw,options:{data:{nombre:nom},emailRedirectTo:location.origin+location.pathname}});
+  if(r.error){if(/already/i.test(r.error.message))ya=true;else throw r.error}else conf=!r.data.session;
+  chk(await sb.from('miembros').upsert({email:mail,nombre:nom,rol:rl}));await Nube.equipo();
+  M.textContent=ya?'Ese correo ya tenía cuenta: le diste acceso con su contraseña actual.':'Cuenta creada. Entrégale: correo '+mail+' · contraseña '+pw+(conf?' (antes debe confirmar el correo que le llegó).':'');
+  $('#eqNom').value=$('#eqMail').value=$('#eqPass').value=''}catch(e){M.textContent='No se pudo crear: '+msgErr(e)}finally{$('#eqAdd').disabled=false}};
+$('#eq').addEventListener('click',ev=>{const b=ev.target.closest('[data-eqrm]');if(!b)return;const m=b.dataset.eqrm;$('#dlgT').textContent='¿Quitar el acceso de '+m+'? Ya no podrá entrar a la bitácora.';$('#dlgY').textContent='Quitar acceso';$('#dlg').hidden=false;
+ $('#dlgY').onclick=async()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';try{chk(await sb.from('miembros').delete().eq('email',m));await Nube.equipo();toast('Acceso quitado')}catch(e){toast('No se pudo quitar el acceso')}}});
+$('#subir').onclick=async()=>{try{$('#subir').disabled=true;const n=await Nube.subir(LS.get('acuamaro.cots',[]));LS.set('acuamaro.cots',[]);await Nube.equipo();toast(n+' cotizaciones subidas a la nube')}catch(e){toast('No se pudieron subir. Revisa tu conexión.')}finally{$('#subir').disabled=false}};
+let iniciando=false,recup=/type=recovery/.test(location.hash);
+async function iniciarSesion(){if(iniciando)return;iniciando=true;try{
+ if(recup){$('#lg').hidden=false;lgModo('nueva');return}
+ const {data:{session}}=await sb.auth.getSession();if(!session){$('#lg').hidden=false;lgModo('entrar');return}
+ const mail=String(session.user.email||'').toLowerCase();let mm=null;
+ try{await sb.rpc('reclamar_admin');mm=chk(await sb.from('miembros').select('email,nombre,rol').eq('email',mail).maybeSingle())}
+ catch(e){cots=LS.get('acuamaro.cache',[]);$('#lg').hidden=true;$('#st').textContent='Sin conexión · solo lectura';drawLog();return}
+ if(!mm){await sb.auth.signOut();$('#lg').hidden=false;lgModo('entrar');$('#lgErr').textContent='La cuenta '+mail+' no tiene acceso. Pídele al administrador que te agregue.';return}
+ const nm=session.user.user_metadata&&session.user.user_metadata.nombre;
+ if(!mm.nombre&&nm&&mm.rol==='admin'){mm.nombre=nm;sb.from('miembros').update({nombre:nm}).eq('email',mail).then(()=>0,()=>0)}
+ yo={email:mail,nombre:mm.nombre};rol=mm.rol;$('#lg').hidden=true;$('#salir').hidden=false;
+ try{const c=await Nube.leerCfg();if(c)cfg=c;else if(rol==='admin'){const lc=LS.get('acuamaro.cfg',null);if(lc)cfg=Object.assign(clone(DEF),normCfg(lc));await Nube.cfg(cfg)}}catch(e){}
+ prevCfg=clone(cfg);showLogo();if(!q.id&&!q._d){q=blank();gen()}full();
+ await Nube.equipo().catch(()=>{});
+ await Nube.cargar().catch(()=>{$('#st').textContent='Sin conexión'})}finally{iniciando=false}}
+async function nube(){mode='cloud';$('#st').textContent='Conectando…';q=blank();gen();full();
+ sb=supabase.createClient(NUBE.url,NUBE.clave,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recup=true;$('#lg').hidden=false;lgModo('nueva')}});
+ addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!yo)return;try{const c=await Nube.leerCfg();if(c&&JSON.stringify(c)!==JSON.stringify(cfg)){cfg=c;applyCfg();showLogo()}await Nube.cargar()}catch(e){}});
+ setInterval(()=>{if(yo&&document.visibilityState==='visible'&&!$('#v-log').hidden)Nube.cargar().catch(()=>{})},30000);
+ await iniciarSesion()}
+if(NUBE.url&&NUBE.clave&&window.supabase)nube();else local();
+
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* instalación y funcionamiento sin conexión */
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>0);instEv=null;$('#inst').hidden=true};
