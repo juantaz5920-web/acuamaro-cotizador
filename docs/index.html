@@ -571,14 +571,23 @@ async function salir(){try{await sb.auth.signOut()}catch(e){}LS.set('acuamaro.ca
 $('#salir').onclick=salir;$('#salir2').onclick=salir;
 $('#cambPass').onclick=async()=>{const a=$('#nPass').value,b=$('#nPass2').value;if(a.length<8||a!==b){toast(a.length<8?'Mínimo 8 caracteres':'Las contraseñas no coinciden');return}try{chk(await sb.auth.updateUser({password:a}));$('#nPass').value=$('#nPass2').value='';toast('Contraseña cambiada')}catch(e){toast(msgErr(e))}};
 $('#eqGen').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint32Array(10));$('#eqPass').value=[...r].map(x=>c[x%c.length]).join('')};
-$('#eqAdd').onclick=async()=>{const nom=$('#eqNom').value.trim(),mail=$('#eqMail').value.trim().toLowerCase(),pw=$('#eqPass').value,rl='vendedor',M=$('#eqMsg');
+$('#eqAdd').onclick=async()=>{const nom=$('#eqNom').value.trim(),mail=$('#eqMail').value.trim().toLowerCase(),pw=$('#eqPass').value,M=$('#eqMsg');
  if(!okMail(mail)){M.textContent='Escribe un correo válido.';return}if(pw.length<8){M.textContent='La contraseña debe tener mínimo 8 caracteres.';return}
- $('#eqAdd').disabled=true;M.textContent='Creando cuenta…';let ya=false,conf=false;
- try{const tmp=supabase.createClient(NUBE.url,NUBE.clave,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'acuamaro-alta'}});
+ if(equipo.some(m=>m.email===mail)){M.textContent='Esa persona ya tiene acceso.';return}
+ $('#eqAdd').disabled=true;M.textContent='Creando cuenta…';
+ const tmp=supabase.createClient(NUBE.url,NUBE.clave,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'acuamaro-alta'}});
+ try{let uid=null,ya=false,conf=false;
   const r=await tmp.auth.signUp({email:mail,password:pw,options:{data:{nombre:nom},emailRedirectTo:location.origin+location.pathname}});
-  if(r.error){if(/already/i.test(r.error.message))ya=true;else throw r.error}else conf=!r.data.session;
-  chk(await sb.from('miembros').upsert({email:mail,nombre:nom,rol:rl}));await Nube.equipo();
-  M.textContent=ya?'Ese correo ya tenía cuenta: le diste acceso con su contraseña actual.':'Cuenta creada. Entrégale: correo '+mail+' · contraseña '+pw+(conf?' (antes debe confirmar el correo que le llegó).':'');
+  if(r.error&&!/already/i.test(r.error.message))throw r.error;
+  if(r.error||(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)){
+   // El correo ya tenía cuenta: solo se da acceso si la contraseña escrita es la de esa cuenta.
+   const s=await tmp.auth.signInWithPassword({email:mail,password:pw});
+   if(s.error||!s.data.user){M.textContent='Ese correo ya tiene una cuenta con otra contraseña. Por seguridad no se le dio acceso. Usa otro correo, o borra esa cuenta en Supabase → Authentication → Users y vuelve a crearla.';return}
+   uid=s.data.user.id;ya=true;await tmp.auth.signOut().catch(()=>{})}
+  else{uid=r.data.user&&r.data.user.id;conf=!r.data.session}
+  if(!uid)throw new Error('No se obtuvo la cuenta');
+  chk(await sb.from('miembros').insert({email:mail,nombre:nom,rol:'vendedor',user_id:uid}));await Nube.equipo();
+  M.textContent=(ya?'Acceso dado a la cuenta existente. ':'Cuenta creada. ')+'Entrégale: correo '+mail+' · contraseña '+pw+(conf?' (antes debe confirmar el correo que le llegó).':'');
   $('#eqNom').value=$('#eqMail').value=$('#eqPass').value=''}catch(e){M.textContent='No se pudo crear: '+msgErr(e)}finally{$('#eqAdd').disabled=false}};
 $('#eq').addEventListener('click',ev=>{const b=ev.target.closest('[data-eqrm]');if(!b)return;const m=b.dataset.eqrm;$('#dlgT').textContent='¿Quitar el acceso de '+m+'? Ya no podrá entrar a la bitácora.';$('#dlgY').textContent='Quitar acceso';$('#dlg').hidden=false;
  $('#dlgY').onclick=async()=>{$('#dlg').hidden=true;$('#dlgY').textContent='Eliminar';try{chk(await sb.from('miembros').delete().eq('email',m));await Nube.equipo();toast('Acceso quitado')}catch(e){toast('No se pudo quitar el acceso')}}});
@@ -588,11 +597,11 @@ async function iniciarSesion(){if(iniciando)return;iniciando=true;try{
  if(recup){$('#lg').hidden=false;lgModo('nueva');return}
  const {data:{session}}=await sb.auth.getSession();if(!session){$('#lg').hidden=false;lgModo('entrar');return}
  const mail=String(session.user.email||'').toLowerCase();let mm=null;
- try{await sb.rpc('reclamar_admin');mm=chk(await sb.from('miembros').select('email,nombre,rol').eq('email',mail).maybeSingle())}
+ try{await sb.rpc('reclamar_admin');mm=chk(await sb.from('miembros').select('email,nombre,rol').eq('user_id',session.user.id).maybeSingle())}
  catch(e){cots=LS.get('acuamaro.cache',[]);$('#lg').hidden=true;$('#st').textContent='Sin conexión · solo lectura';drawLog();return}
  if(!mm){await sb.auth.signOut();$('#lg').hidden=false;lgModo('entrar');$('#lgErr').textContent='La cuenta '+mail+' no tiene acceso. Pídele al administrador que te agregue.';return}
  const nm=session.user.user_metadata&&session.user.user_metadata.nombre;
- if(!mm.nombre&&nm&&mm.rol==='admin'){mm.nombre=nm;sb.from('miembros').update({nombre:nm}).eq('email',mail).then(()=>0,()=>0)}
+ if(!mm.nombre&&nm&&mm.rol==='admin'){mm.nombre=nm;sb.from('miembros').update({nombre:nm}).eq('user_id',session.user.id).then(()=>0,()=>0)}
  yo={email:mail,nombre:mm.nombre};rol=mm.rol;$('#lg').hidden=true;$('#salir').hidden=false;
  try{const c=await Nube.leerCfg();if(c)cfg=c;else if(rol==='admin'){const lc=LS.get('acuamaro.cfg',null);if(lc)cfg=Object.assign(clone(DEF),normCfg(lc));await Nube.cfg(cfg)}}catch(e){}
  prevCfg=clone(cfg);showLogo();if(!q.id&&!q._d){q=blank();gen()}full();
