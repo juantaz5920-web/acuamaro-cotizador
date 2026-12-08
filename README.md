@@ -60,7 +60,7 @@ Aplicación web sin compilación, más una API pequeña en PHP:
 - `app.js` — toda la lógica de la app (separada para poder usar una política de seguridad estricta).
 - `lib/` — jsPDF 2.5.1 y jsPDF-AutoTable 3.8.2, servidos desde el mismo sitio (no dependen de un CDN).
 - `api/index.php` — inicio de sesión, bitácora, precios y equipo (PHP 8 + SQLite).
-- `sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.
+- `sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION` en `sw.js` y el `?v=` de `app.js` en `index.html`** para que los equipos instalados se actualicen.
 - `manifest.webmanifest` e `icons/` — instalación como app.
 - `.htaccess` — bloquea archivos internos, obliga https y envía las cabeceras de seguridad (CSP, anti-iframe, HSTS).
 - `docs/` — solo redirige la dirección vieja de GitHub Pages a cotizador.acuamaro.co.

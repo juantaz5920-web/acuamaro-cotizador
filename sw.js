@@ -1,7 +1,7 @@
 // Acuamaro Cotizador: funciona sin conexión.
 // Al publicar cambios, sube el número de VERSION para que los celulares descarguen la versión nueva.
-const VERSION = 'acuamaro-v10';
-const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './app.js', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
+const VERSION = 'acuamaro-v11';
+const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './app.js?v=11', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
 const LIBS = [];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP).then(() => Promise.all(LIBS.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {}))))));
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   // La API nunca se guarda en caché.
   if (u.origin === location.origin && u.pathname.includes('/api/')) return;
   if (u.origin === location.origin) {
-    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); return res; })
+    // Siempre pregunta al servidor si hay versión nueva (no usa la copia del navegador).
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); return res; })
       .catch(() => caches.match(r).then(m => m || caches.match('./index.html'))));
     return;
   }

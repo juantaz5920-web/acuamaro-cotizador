@@ -19,7 +19,7 @@ RedirectMatch 404 /api/datos(/|$)
 
 # La app y el service worker se revisan siempre para recibir cambios
 <IfModule mod_headers.c>
-  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+  <FilesMatch "^(index\.html|app\.js|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
