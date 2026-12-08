@@ -35,11 +35,13 @@ Los precios del vidrio templado por m² vienen del proveedor de Acuamaro (6 mm $
 
 Es una aplicación web estática (un solo `index.html`, sin compilación):
 
-- `index.html` — la aplicación completa.
-- `sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.
-- `manifest.webmanifest` e `icons/` — instalación como app.
+Todo está en la carpeta `docs/`:
 
-Se publica con GitHub Pages desde la rama `main`. Para probarla en tu computador: `python3 -m http.server` y abre `http://localhost:8000`.
+- `docs/index.html` — la aplicación completa.
+- `docs/sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.
+- `docs/manifest.webmanifest` e `docs/icons/` — instalación como app.
+
+Se publica con GitHub Pages desde la rama `main`, carpeta `/docs`. Para probarla en tu computador: `cd docs && python3 -m http.server` y abre `http://localhost:8000`.
 
 ## Licencia
 
