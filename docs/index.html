@@ -553,8 +553,9 @@ function lgModo(m){const L={entrar:['Entra con tu correo y contraseña.','Entrar
  lgModo.m=m;$('#lgSub').textContent=L[0];$('#lgBtn').textContent=L[1];$('#lgErr').textContent='';
  $('#lgNomL').hidden=m!=='admin';$('#lgMailL').hidden=m==='nueva';$('#lgPassL').hidden=m==='olvido';$('#lgPass2L').hidden=!(m==='admin'||m==='nueva');
  $('#lgPass').autocomplete=m==='entrar'?'current-password':'new-password';$('#lgOlv').hidden=m!=='entrar';$('#lgVol').hidden=m==='entrar'||m==='nueva';$('#lgAdm').hidden=true;
- if(m==='entrar')sb.rpc('hay_admin').then(r=>{if(lgModo.m==='entrar')$('#lgAdm').hidden=!!r.error||r.data!==false}).catch(()=>{})}
-const msgErr=e=>{const t=String(e&&e.message||e);return /Invalid login/i.test(t)?'Correo o contraseña incorrectos.':/already registered|already been registered|already exists/i.test(t)?'Ese correo ya tiene cuenta.':/Email not confirmed/i.test(t)?'Falta confirmar el correo: revisa tu bandeja de entrada.':/at least|Password should/i.test(t)?'La contraseña debe tener mínimo 8 caracteres.':/rate limit/i.test(t)?'Demasiados intentos. Espera unos minutos.':/fetch|network/i.test(t)?'Sin conexión a internet.':t}
+ if(m==='entrar')sb.rpc('hay_admin').then(r=>{if(lgModo.m!=='entrar')return;if(r.error){$('#lgAdm').hidden=true;$('#lgErr').textContent=msgErr(r.error)}else $('#lgAdm').hidden=r.data!==false}).catch(e=>{if(lgModo.m==='entrar')$('#lgErr').textContent=msgErr(e)})}
+const sinEsquema=e=>{const t=String(e&&(e.message||e.code)||e);return /PGRST202|PGRST205|42P01|42883|Could not find the (function|table)|does not exist|schema cache/i.test(t)};
+const msgErr=e=>{const t=String(e&&e.message||e);if(sinEsquema(e))return 'La base de datos no está lista: falta ejecutar el archivo esquema.sql en Supabase (SQL Editor → Run).';return /Invalid login/i.test(t)?'Correo o contraseña incorrectos.':/already registered|already been registered|already exists/i.test(t)?'Ese correo ya tiene cuenta.':/Email not confirmed/i.test(t)?'Falta confirmar el correo: abre el mensaje que te llegó de Supabase (revisa también spam), o apaga "Confirm email" en Supabase → Authentication.':/at least|Password should/i.test(t)?'La contraseña debe tener mínimo 8 caracteres.':/rate limit/i.test(t)?'Demasiados intentos. Espera unos minutos.':/fetch|network/i.test(t)?'Sin conexión a internet.':t}
 $('#lgF').addEventListener('submit',async ev=>{ev.preventDefault();const m=lgModo.m,mail=$('#lgMail').value.trim().toLowerCase(),p1=$('#lgPass').value,p2=$('#lgPass2').value,E=$('#lgErr');E.textContent='';
  if(m!=='nueva'&&!okMail(mail)){E.textContent='Escribe un correo válido.';return}
  if(m==='entrar'&&!p1){E.textContent='Escribe tu contraseña.';return}
@@ -598,7 +599,8 @@ async function iniciarSesion(){if(iniciando)return;iniciando=true;try{
  const {data:{session}}=await sb.auth.getSession();if(!session){$('#lg').hidden=false;lgModo('entrar');return}
  const mail=String(session.user.email||'').toLowerCase();let mm=null;
  try{await sb.rpc('reclamar_admin');mm=chk(await sb.from('miembros').select('email,nombre,rol').eq('user_id',session.user.id).maybeSingle())}
- catch(e){cots=LS.get('acuamaro.cache',[]);$('#lg').hidden=true;$('#st').textContent='Sin conexión · solo lectura';drawLog();return}
+ catch(e){if(sinEsquema(e)||(e&&e.code)){await sb.auth.signOut().catch(()=>{});$('#lg').hidden=false;lgModo('entrar');$('#lgErr').textContent=msgErr(e);return}
+  cots=LS.get('acuamaro.cache',[]);$('#lg').hidden=true;$('#st').textContent='Sin conexión · solo lectura';drawLog();return}
  if(!mm){await sb.auth.signOut();$('#lg').hidden=false;lgModo('entrar');$('#lgErr').textContent='La cuenta '+mail+' no tiene acceso. Pídele al administrador que te agregue.';return}
  const nm=session.user.user_metadata&&session.user.user_metadata.nombre;
  if(!mm.nombre&&nm&&mm.rol==='admin'){mm.nombre=nm;sb.from('miembros').update({nombre:nm}).eq('user_id',session.user.id).then(()=>0,()=>0)}
