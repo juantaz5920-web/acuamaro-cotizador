@@ -24,6 +24,7 @@ const MAX_INTENTOS = 8;          // intentos fallidos de entrada…
 const VENTANA_INTENTOS = 900;    // …en 15 minutos
 const MAX_INTENTOS_IP = 30;      // fallos desde una misma conexión, probando muchos correos
 const ESTADOS = ['Pendiente', 'Aprobada', 'Rechazada'];
+const BLOQUEO_SEG = 180;          // una cotización abierta queda reservada 3 min; la app la renueva cada minuto
 
 class Fallo extends Exception {
   public int $http;
@@ -104,6 +105,7 @@ function db(): PDO {
       cambios TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS hist_cot ON historial (cot_id, id);
+    CREATE TABLE IF NOT EXISTS bloqueos (cot_id TEXT PRIMARY KEY, por TEXT NOT NULL, expira INTEGER NOT NULL);
   ");
   // Bases creadas con la primera versión: agrega la columna ip.
   $cols = array_column($pdo->query('PRAGMA table_info(intentos)')->fetchAll(), 'name');
@@ -112,7 +114,11 @@ function db(): PDO {
 }
 function fallo(string $k): void { q('INSERT INTO intentos (clave, ts, ip) VALUES (?,?,?)', [$k, time(), hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '')]); }
 
-function ahora(): string { return gmdate('Y-m-d\TH:i:s.v\Z'); }
+function ahora(): string {
+  // Con microsegundos: sirve como "versión" de la cotización para no pisar cambios de otra persona.
+  $t = microtime(true);
+  return gmdate('Y-m-d\TH:i:s', (int)$t) . sprintf('.%06dZ', (int)(($t - floor($t)) * 1e6));
+}
 function q(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
 
 /* ---------- entrada ---------- */
@@ -181,6 +187,8 @@ function filaCot(array $r): array {
     'data' => json_decode($r['data'], true) ?: new stdClass(),
     'creado' => $r['creado'], 'creado_por' => $r['creado_por'], 'actualizado_por' => $r['actualizado_por'],
     'ediciones' => (int)($r['ediciones'] ?? 0),
+    'actualizado' => $r['actualizado'],
+    'editando' => $r['editando'] ?? null,
   ];
 }
 function guardarCot(array $c, string $por, bool $soloSiNueva = false, ?array $hist = null): void {
@@ -211,6 +219,17 @@ function guardarCot(array $c, string $por, bool $soloSiNueva = false, ?array $hi
        VALUES (:id,:numero,:cliente,:total,:estado,:data,:creado_por,:creado,:actualizado,:actualizado_por)',
        $fila + ['id' => $id, 'creado_por' => texto($c['creado_por'] ?? '', 200) ?: $por, 'creado' => $creado]);
   }
+}
+function bloqueoAjeno(string $id, string $yo): ?string {
+  $b = q('SELECT por FROM bloqueos WHERE cot_id = ? AND expira > ?', [$id, time()])->fetchColumn();
+  return ($b && $b !== $yo) ? $b : null;
+}
+function nombreDe(string $mail): string {
+  $n = q('SELECT nombre FROM miembros WHERE email = ?', [$mail])->fetchColumn();
+  return $n ?: explode('@', $mail)[0];
+}
+function enEdicion(string $id, string $yo): void {
+  if ($otro = bloqueoAjeno($id, $yo)) throw new Fallo(nombreDe($otro) . ' está editando esta cotización. Espera a que termine.', 409);
 }
 function anotar(string $id, string $por, string $tipo, string $motivo, string $cambios): void {
   q('INSERT INTO historial (cot_id, fecha, por, tipo, motivo, cambios) VALUES (?,?,?,?,?,?)', [$id, ahora(), $por, $tipo, $motivo, $cambios]);
@@ -298,8 +317,29 @@ function atender(string $accion, array $in) {
 
     case 'cot_listar':
       yo();
-      return array_map('filaCot', q("SELECT c.*, (SELECT COUNT(*) FROM historial h WHERE h.cot_id = c.id AND h.tipo = 'edicion') AS ediciones
-                                    FROM cotizaciones c ORDER BY c.creado DESC LIMIT 2000")->fetchAll());
+      return array_map('filaCot', q("SELECT c.*, (SELECT COUNT(*) FROM historial h WHERE h.cot_id = c.id AND h.tipo = 'edicion') AS ediciones,
+                                    (SELECT b.por FROM bloqueos b WHERE b.cot_id = c.id AND b.expira > :t) AS editando
+                                    FROM cotizaciones c ORDER BY c.creado DESC LIMIT 2000", ['t' => time()])->fetchAll());
+
+    case 'cot_tomar': {
+      // Reserva la cotización para editarla. Si otra persona la tiene, avisa quién.
+      $y = yo(); $id = texto($in['id'] ?? '', 100);
+      $db = db(); $db->exec('BEGIN IMMEDIATE');
+      try {
+        q('DELETE FROM bloqueos WHERE expira <= ?', [time()]);
+        $otro = bloqueoAjeno($id, $y['email']);
+        if (!$otro) q('INSERT INTO bloqueos (cot_id, por, expira) VALUES (?,?,?) ON CONFLICT(cot_id) DO UPDATE SET por = excluded.por, expira = excluded.expira', [$id, $y['email'], time() + BLOQUEO_SEG]);
+        $act = q('SELECT actualizado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
+        $db->exec('COMMIT');
+      } catch (Throwable $e) { $db->exec('ROLLBACK'); throw $e; }
+      return $otro ? ['tomada' => false, 'por' => nombreDe($otro), 'actualizado' => $act] : ['tomada' => true, 'actualizado' => $act];
+    }
+
+    case 'cot_soltar': {
+      $y = yo();
+      q('DELETE FROM bloqueos WHERE cot_id = ? AND por = ?', [texto($in['id'] ?? '', 100), $y['email']]);
+      return true;
+    }
 
     case 'cot_historial':
       yo();
@@ -309,19 +349,35 @@ function atender(string $accion, array $in) {
       $y = yo(); $c = $in['cot'] ?? null;
       if (!is_array($c)) throw new Fallo('Datos inválidos.');
       unset($c['creado_por']);
-      guardarCot($c, $y['email'], false, ['motivo' => $in['motivo'] ?? '', 'cambios' => $in['cambios'] ?? '']);
-      return true;
+      $id = texto($c['id'] ?? '', 100);
+      $db = db(); $db->exec('BEGIN IMMEDIATE');
+      try {
+        $act = q('SELECT actualizado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
+        if ($act !== false) {
+          enEdicion($id, $y['email']);
+          // Si alguien guardó otra versión después de que la abriste, no se pisa su trabajo.
+          $base = (string)($in['base'] ?? '');
+          if ($base !== '' && $base !== $act) throw new Fallo('Esta cotización cambió mientras la tenías abierta. Ábrela de nuevo desde la bitácora para ver la última versión.', 409);
+        }
+        guardarCot($c, $y['email'], false, ['motivo' => $in['motivo'] ?? '', 'cambios' => $in['cambios'] ?? '']);
+        // Quien guarda queda editándola.
+        q('INSERT INTO bloqueos (cot_id, por, expira) VALUES (?,?,?) ON CONFLICT(cot_id) DO UPDATE SET por = excluded.por, expira = excluded.expira', [$id, $y['email'], time() + BLOQUEO_SEG]);
+        $nuevo = q('SELECT actualizado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
+        $db->exec('COMMIT');
+      } catch (Throwable $e) { $db->exec('ROLLBACK'); throw $e; }
+      return ['actualizado' => $nuevo];
     }
 
     case 'cot_estado': {
       $y = yo(); $id = texto($in['id'] ?? '', 100); $estado = $in['estado'] ?? '';
       if (!in_array($estado, ESTADOS, true)) throw new Fallo('Estado inválido.');
+      enEdicion($id, $y['email']);
       $antes = q('SELECT estado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn();
       $s = q('UPDATE cotizaciones SET estado = ?, data = ?, actualizado = ?, actualizado_por = ? WHERE id = ?',
         [$estado, jsonDe($in['data'] ?? []), ahora(), $y['email'], $id]);
       if (!$s->rowCount()) throw new Fallo('La cotización ya no existe.', 404);
       if ($antes !== $estado) anotar($id, $y['email'], 'estado', '', 'Estado: ' . $antes . ' → ' . $estado);
-      return true;
+      return ['actualizado' => q('SELECT actualizado FROM cotizaciones WHERE id = ?', [$id])->fetchColumn()];
     }
 
     case 'cot_eliminar': {
@@ -330,6 +386,7 @@ function atender(string $accion, array $in) {
       $s = q('DELETE FROM cotizaciones WHERE id = ?', [$id]);
       if (!$s->rowCount()) throw new Fallo('La cotización ya no existe.', 404);
       q('DELETE FROM historial WHERE cot_id = ?', [$id]);
+      q('DELETE FROM bloqueos WHERE cot_id = ?', [$id]);
       return true;
     }
 

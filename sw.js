@@ -1,7 +1,7 @@
 // Acuamaro Cotizador: funciona sin conexión.
 // Al publicar cambios, sube el número de VERSION para que los celulares descarguen la versión nueva.
-const VERSION = 'acuamaro-v16';
-const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './app.js?v=16', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
+const VERSION = 'acuamaro-v17';
+const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './app.js?v=17', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
 const LIBS = [];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP).then(() => Promise.all(LIBS.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {}))))));
