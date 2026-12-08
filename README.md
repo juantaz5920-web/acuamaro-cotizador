@@ -2,7 +2,7 @@
 
 Aplicación para cotizar **acuarios armados y pegados en vidrio templado** de forma rápida, con opción de **mueble en madera**, PDF elegante para el cliente y bitácora de cotizaciones. Se instala en el celular y en el computador, y funciona sin internet.
 
-**Abrir la aplicación:** https://cotizador.acuamaro.co/
+**Abrir la aplicación:** https://cotizador.acuamaro.co/app/
 
 ## Qué hace
 
