@@ -1,0 +1,25 @@
+# Acuamaro Cotizador (cotizador.acuamaro.co)
+Options -Indexes
+DirectoryIndex index.html index.php
+
+# Nunca mostrar los archivos internos del repositorio
+RedirectMatch 404 /\.git(/|$)
+RedirectMatch 404 /api/datos(/|$)
+<FilesMatch "^(\.gitignore|README\.md|LICENSE)$">
+  Require all denied
+</FilesMatch>
+
+# Siempre con https
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# La app y el service worker se revisan siempre para recibir cambios
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

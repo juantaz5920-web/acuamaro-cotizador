@@ -2,7 +2,7 @@
 
 Aplicación para cotizar **acuarios armados y pegados en vidrio templado** de forma rápida, con opción de **mueble en madera**, PDF elegante para el cliente y bitácora de cotizaciones. Se instala en el celular y en el computador, y funciona sin internet.
 
-**Abrir la aplicación:** https://juantaz5920-web.github.io/acuamaro-cotizador/
+**Abrir la aplicación:** https://cotizador.acuamaro.co/
 
 ## Qué hace
 
@@ -23,7 +23,7 @@ Aplicación para cotizar **acuarios armados y pegados en vidrio templado** de fo
 
 En el celular, al exportar el PDF se abre el menú de compartir para enviarlo directo por WhatsApp o correo.
 
-## Perfiles y bitácora compartida (Supabase)
+## Perfiles y bitácora compartida
 
 La app tiene dos perfiles, cada uno con **correo y contraseña**:
 
@@ -34,27 +34,19 @@ La app tiene dos perfiles, cada uno con **correo y contraseña**:
 | Cambiar el estado de una cotización | ✅ | ✅ |
 | Eliminar cotizaciones | ✅ | ❌ |
 | Cambiar precios, ganancias, logo y datos del negocio | ✅ | ❌ (los ve) |
-| Crear y quitar cuentas de colaboradores | ✅ | ❌ |
+| Crear y quitar cuentas, asignar contraseñas nuevas | ✅ | ❌ |
 
-Hay **un solo administrador** (la primera cuenta que se crea). Solo él decide quién entra: desde la app únicamente se pueden crear colaboradores, y la base de datos impide crear otro administrador.
+Hay **un solo administrador**: la primera cuenta que se crea al abrir la app (**Crear la cuenta de administrador**). Después, en **Precios y datos → Equipo** se crean los colaboradores y, con 🔑, se les asigna una contraseña nueva si la olvidan.
 
 Todos comparten la misma bitácora, la misma numeración (COT-0001, COT-0002…) y los mismos precios. Cada cotización muestra quién la hizo.
 
-### Configuración (una sola vez, unos 10 minutos)
-
-1. Crea una cuenta gratis en **https://supabase.com** (puedes entrar con GitHub) y toca **New project**. Nombre: `acuamaro`. Guarda la contraseña de la base de datos en un lugar seguro. Región: la más cercana (por ejemplo *South America (São Paulo)*).
-2. Entra a **SQL Editor → New query**, pega todo el archivo [`supabase/esquema.sql`](supabase/esquema.sql) y toca **Run**.
-3. En **Authentication → Sign In / Providers → Email**, desactiva **Confirm email** y guarda. Así las cuentas que crees para tus colaboradores funcionan de inmediato con la contraseña que les des.
-4. En **Authentication → URL Configuration**, en **Site URL** escribe `https://juantaz5920-web.github.io/acuamaro-cotizador/` y guarda (sirve para el enlace de "Olvidé mi contraseña").
-5. En **Project Settings → API**, copia la **Project URL** y la clave **anon public**, y escríbelas en [`docs/config.js`](docs/config.js). La clave *anon* es pública por diseño: la seguridad la dan las reglas de la base de datos.
-6. Abre la app y toca **Crear la cuenta de administrador**. Solo se puede hacer una vez: la primera cuenta queda como administrador.
-7. En **Precios y datos → Equipo** crea las cuentas de tus colaboradores (nombre, correo y contraseña) y entrégales esos datos.
-
-Si `docs/config.js` está vacío, la app funciona sola en cada equipo, sin iniciar sesión.
-
 ## Dónde quedan los datos
 
-Con la bitácora compartida activada, todo se guarda en tu base de datos de Supabase. Sin ella, las cotizaciones, los precios y el logo se guardan **en cada dispositivo** y no se envían a ningún servidor. Para pasar los datos del computador al celular (o guardar un respaldo), usa en la **Bitácora**: **Copia de seguridad** → y en el otro equipo **Restaurar copia**.
+Todo se guarda en el hosting de Acuamaro (Hostinger), en una base de datos SQLite que está **fuera de la carpeta pública**: `domains/acuamaro.co/acuamaro-cotizador-datos/acuamaro.sqlite`. No depende de ningún servicio externo. Las contraseñas se guardan cifradas.
+
+Para guardar un respaldo: **Bitácora → Copia de seguridad**. Para recuperarlo: **Restaurar copia** (solo el administrador). "Restaurar copia" también acepta la tabla `cotizaciones` exportada de Supabase en JSON.
+
+**Si el administrador olvida su contraseña:** en el Administrador de archivos de Hostinger, crea un archivo vacío llamado `restablecer_admin` dentro de `acuamaro-cotizador-datos`. Luego, en la app, toca **Crear la cuenta de administrador** con el mismo correo del administrador y una contraseña nueva. El archivo se borra solo.
 
 ## Precios de referencia
 
@@ -62,19 +54,16 @@ Los precios del vidrio templado por m² vienen del proveedor de Acuamaro (6 mm $
 
 ## Para desarrolladores
 
-Es una aplicación web estática (un solo `index.html`, sin compilación):
+Aplicación web sin compilación, más una API pequeña en PHP:
 
-Todo está en la carpeta `docs/`:
+- `index.html` — la aplicación completa.
+- `api/index.php` — inicio de sesión, bitácora, precios y equipo (PHP 8 + SQLite).
+- `sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.
+- `manifest.webmanifest` e `icons/` — instalación como app.
+- `.htaccess` — bloquea archivos internos y obliga https.
+- `docs/` — solo redirige la dirección vieja de GitHub Pages a cotizador.acuamaro.co.
 
-- `docs/config.js` — datos de conexión a Supabase.
-- `docs/lib/supabase.js` — librería oficial de Supabase (v2.119.2).
-- `supabase/esquema.sql` — tablas y reglas de acceso de la base de datos.
-
-- `docs/index.html` — la aplicación completa.
-- `docs/sw.js` — funcionamiento sin conexión. **Al publicar cambios, sube `VERSION`** para que los equipos instalados se actualicen.
-- `docs/manifest.webmanifest` e `docs/icons/` — instalación como app.
-
-Se publica con GitHub Pages desde la rama `main`, carpeta `/docs`. Para probarla en tu computador: `cd docs && python3 -m http.server` y abre `http://localhost:8000`.
+Se publica en Hostinger: la carpeta `public_html/cotizador` de acuamaro.co es un clon de este repositorio (rama `main`). Para probarla en tu computador: `php -S localhost:8000` y abre `http://localhost:8000`.
 
 ## Licencia
 
